@@ -1,0 +1,44 @@
+Sounds and pictures of the piano game, made by tools/piano_sounds.py and tools/piano_pets.py.
+
+aurora.mp3, lantern.mp3, sea.mp3, sakura.mp3, neon.mp3
+  Short samples rendered from the Fluid (R3) General MIDI SoundFont (Ubuntu package fluid-soundfont-gm 3.1).
+  Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+  files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+  modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+  ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+keys.mp3 (the piano)
+  Short samples of the Salamander Grand Piano V3 by Alexander Holm, Creative Commons Attribution 3.0 Unported (CC BY 3.0):
+  https://creativecommons.org/licenses/by/3.0/  Source: https://github.com/sfzinstruments/SalamanderGrandPiano
+  Changes: eleven notes in two strengths, shortened to 3.4 seconds with a fade, mixed to one channel strip and stored as MP3.
+  Taken from the npm packages @audio-samples/piano-velocity5 and @audio-samples/piano-velocity12 1.0.5.
+
+fx.mp3
+  Five "shimmer" sounds from the SFX Kit by Wyzowl, CC0 1.0 Universal (public domain dedication):
+  https://creativecommons.org/publicdomain/zero/1.0/  Taken from the npm package @fastmotion/sfx 0.7.0.
+
+crowd.mp3 (the audience at the end of a round)
+  Clapping: "applause small" from the SFX Kit by Wyzowl (as above) and "Applause in a large hall or church", both CC0 1.0:
+  https://opengameart.org/content/applause-in-a-large-hall-or-church
+  Cheering: parts of "Free Crowd Cheering Sounds" by Gregor Quendel (www.gregorquendel.com), Creative Commons Attribution 4.0
+  International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/  Source: https://opengameart.org/content/free-crowd-cheering-sounds
+  Changes: three parts cut out, faded, set to the same loudness, mixed to one channel and stored as MP3.
+
+voices.mp3 (the dog and the cat), all CC0 1.0 (public domain dedication), from OpenGameArt.org:
+  bark: "Dog barking mono" by Brandon Morris (HaelDB) https://opengameart.org/content/dog-barking-mono
+  meow: "Meow" by IgnasD https://opengameart.org/content/meow
+  small meow: "Baby Animals - Sounds Pack" by Technopeasant https://opengameart.org/content/baby-animals-sounds-pack
+  purr: "Cat Purr & Meow" by Kerzoven https://opengameart.org/content/cat-purr-meow
+
+pets.png
+  The walking dog, cat and pig, cut out by tools/piano_pets.py from the samples of nb3-pixel-character-craft, CC0 1.0.
+  https://github.com/cayden970207/nb3-pixel-character-craft

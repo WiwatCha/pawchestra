@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Pawchestra วงดนตรีหมา แมว หมู</title>
+<meta name="description" content="เกมแตะตามเพลง 4 ช่อง พาหมา แมว หมู เดินกลับบ้าน เล่นได้ทั้งมือถือและคอมพิวเตอร์">
+<meta property="og:title" content="Pawchestra วงดนตรีหมา แมว หมู">
+<meta property="og:description" content="แตะตามเพลง 7 เพลง พาหมา แมว หมู เดินกลับบ้าน">
+<meta property="og:image" content="https://wiwatcha.github.io/pawchestra/assets/cover.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A playable four-lane rhythm game in Thai with a pixel dog, cat and pig: seven songs such as Jingle Bells, a song menu, a scoreboard with stars. Keys D F J K or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="สนามเล่น 4 ช่อง"></canvas>
+
+<div id="hud" hidden>
+  <div class="points"><b id="score">0</b><span id="combo"></span></div>
+  <p id="story" role="status"></p>
+  <button id="quit" aria-label="พัก">II</button>
+</div>
+
+<main id="menu" class="page">
+  <h1>Pawchestra</h1>
+  <p class="lead">เลือกเพลง แล้วพาทั้งวงเดินกลับบ้าน</p>
+  <div id="songs" class="songs"></div>
+  <p id="loading" class="hint">กำลังโหลดเสียง</p>
+  <p id="problem" class="hint" hidden></p>
+  <button id="how" class="plain">วิธีเล่น</button>
+  <p class="hint keys">ลูกศร เลือกเพลง · <kbd>Space</kbd> เล่น</p>
+  <details class="credit"><summary>เครดิต</summary>
+    <p>เสียงเปียโน: Salamander Grand Piano V3, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) ตัดให้สั้นลง<br>
+    เสียงเชียร์: Gregor Quendel, www.gregorquendel.com (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) ตัดต่อแล้ว<br>
+    เครื่องดนตรีอื่น: Fluid (R3) GM, Frank Wen (MIT) · ฟอนต์: Bai Jamjuree (OFL 1.1)</p></details>
+</main>
+
+<main id="start" class="page" hidden>
+  <h2>วิธีเล่น</h2>
+  <p class="lead">แตะขนมให้ตรงเส้น พาทั้งวงเดินกลับบ้าน</p>
+  <ul class="rules">
+    <li class="dog"><i></i><div><b>หมาคาบกลับมา</b><span>แตะตรงมาก หมาเล่นโน้ตถัดไปให้ฟรี</span></div></li>
+    <li class="cat"><i></i><div><b>แมวหลับ</b><span>โน้ตเป็นสีเทาเมื่อไร อย่าแตะช่องกลาง</span></div></li>
+    <li class="pig"><i></i><div><b>หมูเคี้ยวช้า</b><span>แตะแล้วกดค้างไว้จนเคี้ยวหมด</span></div></li>
+  </ul>
+  <button id="play" class="big">เริ่มเล่น</button>
+  <p class="hint keys">คีย์ <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> · พัก <kbd>Esc</kbd> · เริ่ม <kbd>Space</kbd></p>
+</main>
+
+<main id="pause" class="page" hidden>
+  <h2>พักอยู่</h2>
+  <button id="resume" class="big">เล่นต่อ</button>
+  <button id="leave" class="plain">เลือกเพลงอื่น</button>
+</main>
+
+<main id="end" class="page" hidden>
+  <div class="arc"><canvas id="arc" aria-hidden="true"></canvas><b id="endScore">0</b></div>
+  <div class="after">
+    <h2 id="endTitle" class="sr"></h2><p id="endStars" class="sr"></p>
+    <p class="which"><b id="endSong"></b><span id="endBest"></span></p>
+    <ul class="tally">
+      <li class="p"><b id="nPerfect"></b>ตรงมาก</li><li class="g"><b id="nGood"></b>ดี</li><li class="m"><b id="nMiss"></b>พลาด</li><li><b id="nCombo"></b>ติดกัน</li>
+    </ul>
+    <p id="tip" class="lead"></p>
+    <div class="row go"><button id="again" class="big">เล่นอีก</button><button id="other" class="big quiet">เลือกเพลง</button></div>
+  <div class="sync">
+    <span id="syncText"></span>
+    <span class="row"><button id="syncMinus" aria-label="ตัดสินเร็วขึ้น 10 มิลลิวินาที">−</button><output id="syncValue"></output><button id="syncPlus" aria-label="ตัดสินช้าลง 10 มิลลิวินาที">+</button><button id="syncFix" hidden></button></span>
+  </div>
+  </div>
+</main>
+
+<pre id="debug" hidden></pre>
+<script src="rules.js"></script>
+<script src="chart.js"></script>
+<script src="songs.js"></script>
+<script src="moves.js"></script>
+<script src="trip.js"></script>
+<script src="fx.js"></script>
+<script src="sound.js"></script>
+<script src="way.js"></script>
+<script src="board.js"></script>
+<script src="game.js"></script>
+
+</body>
+</html>
