@@ -29,7 +29,7 @@ let endedAt = 0, today = null;    // today: the song of the day, while it is bei
 function useChart(what, c, d) { song = what; chart = c; diff = d; BEAT = chart.beatUs; LOOK = Math.round(chart.look / cfg.speed); waySong(); }
 function setSong(id, d = diff, how) { const own = typeof ownSong === 'function' && ownSong(id); if (own) return useChart(own, ownChart(own, d), d); const x = songOf(id); useChart({ ...x, look: WORLDS[x.world].look }, buildChart(x.id, d, how), d); }
 let R = null;                 // the round being played
-const pets = new Image(); pets.src = 'assets/pets.png';
+const pets = new Image(); pets.crossOrigin = 'anonymous'; pets.src = 'assets/pets.png';
 
 /* ---------- the clock: song time follows the sound, on the computer's clock ---------- */
 const songAt = ms => R.paused ? R.frozen : Math.round((ms - R.zeroMs) * 1000);
