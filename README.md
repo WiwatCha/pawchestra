@@ -1,6 +1,6 @@
 # Pawchestra
 
-A four-lane rhythm game with a dog, a cat and a pig. Seven songs, plays in the browser on a phone or a computer.
+A four-lane rhythm game with a dog, a cat and a pig on tour. Eighteen songs in six places, and an animal orchestra that joins in as you play well. Plays in the browser on a phone or a computer.
 
 **Play: https://wiwatcha.github.io/pawchestra/**
 
@@ -9,12 +9,29 @@ Keys `D` `F` `J` `K`, or touch. `Esc` pauses, `Space` starts.
 - The dog fetches: tap spot on and it plays the next note for you.
 - The cat naps: when its notes turn grey, do not tap the middle lanes.
 - The pig chews slowly: tap and hold.
+- The orchestra: right taps bring in a frog (drums), a duck (flute), an owl (violin) and a bear (tuba). Each one makes notes worth one time more. A slip costs a few right taps.
+- Guests with tricks: ducks cross the road (drum on the middle lanes), a frog rides a fish to the lily pad in the other lane, an owl puts out the light half way.
+- Three difficulties, stars, hats, a song of the day, a timing page, a picture to share.
+- Your own songs: open a `.lyrichord` file or a MIDI file. It stays in the browser and is sent nowhere.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `rules.js` | Judging, points, the orchestra's level, the ducks. No drawing, no sound |
+| `songs.js`, `chart.js` | The songs as text, the places, and how a melody becomes notes for four lanes |
+| `band.js`, `sound.js`, `orch.js` | Who plays what in the orchestra, the sounds |
+| `game.js`, `stage.js`, `guests.js`, `world.js`, `way.js`, `board.js`, `fx.js` | The round and all pictures |
+| `menu.js`, `import.js` | Everything outside a round, songs from files |
+| `moves.js`, `trip.js` | How the animals move, the way home |
 
 ## Run and test
 
 No build step. `python3 -m http.server`, then open http://localhost:8000.
 
-`node --test tests/{rules,moves,trip,fx,songs}_test.js` for the rules, `node tests/play_test.js` for whole rounds in a browser (needs Playwright).
+- `node --test tests/{rules,moves,trip,fx,songs,import}_test.js`: the rules, every song on every difficulty, files from outside. About a second.
+- `node tests/play_test.js [folder for pictures, or -] [1/3 | song,song]`: a pretend player plays all eighteen songs in a browser on six screens (needs Playwright). Without a part it takes about five minutes.
+- `node tests/mix_test.js`: renders every song and measures that nothing clips and the orchestra does not cover the player's own notes. About a minute.
 
 ## Credits
 
@@ -23,6 +40,6 @@ No build step. `python3 -m http.server`, then open http://localhost:8000.
 - Other instruments: Fluid (R3) General MIDI, Frank Wen, MIT
 - Font: Bai Jamjuree, SIL Open Font License 1.1
 - Everything else in `assets/`: see [assets/LICENSE.txt](assets/LICENSE.txt)
-- Songs: public domain melodies, arranged for this game
+- Songs: public domain melodies, arranged for this game, and one of its own
 
 The game's own code has no open licence: all rights reserved. The assets above keep their own licences.

@@ -46,7 +46,7 @@ function boardFit() {
 function boardSounds(x) {
   Sound.newBus(); const t = Sound.now() + 0.05, run = calm.matches ? 0 : ARC.RUN / 1000;
   if (run) [60, 62, 64, 67, 69, 72, 74, 76].slice(0, 3 + Math.round(x.pct / 20)).forEach((m, i) => Sound.note('key', m, t + i * run / 9, 0.2, 0.22));
-  for (let i = 0; i < x.stars; i++) { const at = t + run + i * ARC.STAR / 1000; Sound.note('key', [72, 76, 79][i], at, 0.8, 0.5); Sound.note('key', [60, 64, 67][i], at, 0.8, 0.35); }
+  for (let i = 0; i < x.stars; i++) { const at = t + run + i * ARC.STAR / 1000; Sound.note('key', [72, 76, 79, 84][i], at, 0.8, 0.5); Sound.note('key', [60, 64, 67][i], at, 0.8, 0.35); }
   const after = t + run + 0.25; if (!x.stars) Sound.note('key', 64, t + run, 0.8, 0.35);
   Sound.sample('crowd', x.stars ? 'clapmany' : 'clapfew', after, x.stars ? 0.5 : 0.45);
   if (x.stars) Sound.sample('crowd', 'cheer' + x.stars, after + 0.15, 0.34);
@@ -76,7 +76,7 @@ function boardDraw(now) {
     let row = who * 2, col = still ? 0 : Math.floor(beat * (mood === 'run' ? 14 : 8)) % 8, dy = 0, low = 0;
     if (mood === 'win') dy = still ? 0 : Math.abs(Math.sin(beat * 5.2 + who * 1.2)) * 9; else if (mood === 'near') dy = still ? 0 : Math.max(0, Math.sin(beat * 6 + who * 2)) * 2.4; else if (mood === 'low') { if (who === 0 && (still || beat % 3 < 1.7)) { row = 6; col = 4; } else if (who === 1) { row = 6; col = 0; low = 7; } else col = 0; }
     r('#12081c55', px - 12, 91, 24, 2); if (!pets.naturalWidth) return;
-    p.save(); p.translate(px, 92 - Math.round(dy) + low); if (mir) p.scale(-1, 1); p.drawImage(pets, col * 48, row * 44, 48, 44, -24, -44, 48, 44); p.restore();
+    p.save(); p.translate(px, 92 - Math.round(dy) + low); if (mir) p.scale(-1, 1); drawPet(p, row, col, -24, -44, 1, who === 0 && x.crown ? '' : undefined); p.restore();
     if (who === 0 && x.crown && !run) put(crownPic(), px - 1, 46 - Math.round(dy) - 2);
   };
   pet(2, 20); pet(0, 50); pet(1, 202, true);

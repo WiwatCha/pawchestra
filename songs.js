@@ -1,75 +1,214 @@
-/* The songs. All but the first are old enough to belong to everyone; the arrangement is made here.
+/* The songs and how they become notes. The melodies are old enough to belong to everyone; the arrangement is made here.
    notes: bars split by |, each note is a name, an octave (4 unless said) and beats (1 unless said); - is a rest.
-   chords share a bar evenly, or as numbered. form: the order the bars are played in.
-   naps: bars where the cat sleeps. gap: taps closer than this (ms) are played by the game itself; [first, from this bar on, then] */
+   chords share a bar evenly, or as numbered; m is minor, 5 is only root and fifth. form: the order the bars are played in.
+   Everything below counts places in the form: naps: the cat sleeps · ducks: a drum roll · lift: [from, semitones up].
+   gap: taps closer than this (ms) are played by the game itself on "normal"; [first, from this bar on, then]
+   bpm: one number, or [first, last] for a song that speeds up · groove: what the drums play, see band.js */
+const WORLDS = [
+  { id: 'village', name: 'หมู่บ้านโคมไฟ', look: 'lantern', need: 0, guests: [], say: 'ออกเดินทางกลับบ้าน หมา แมว หมู พร้อมแล้ว' },
+  { id: 'snow', name: 'ป่าหิมะ', look: 'aurora', need: 4, guests: ['duck'], say: 'ครอบครัวเป็ดเดินข้ามถนน รัวให้ครบฝูง' },
+  { id: 'garden', name: 'สวนซากุระ', look: 'sakura', need: 9, guests: ['frog'], say: 'กบขี่ปลา โน้ตกระโดดข้ามช่อง' },
+  { id: 'forest', name: 'ป่ากลางคืน', look: 'forest', need: 15, guests: ['owl'], say: 'นกฮูกดับไฟ ฟังจังหวะแทนการมอง' },
+  { id: 'fair', name: 'งานวัด', look: 'fair', need: 22, guests: ['duck', 'frog'], say: 'กบกับเป็ดมาเที่ยวงานวัดด้วยกัน' },
+  { id: 'hall', name: 'โรงละครใหญ่', look: 'hall', need: 30, guests: ['duck', 'frog', 'owl'], say: 'คอนเสิร์ตปิดทัวร์ ทุกตัวขึ้นเวที' }
+];
+const DIFFS = [
+  { id: 'easy', name: 'เดินเล่น', gap: 540, fill: 1, look: 2350000 },
+  { id: 'normal', name: 'วงเต็ม', gap: 0, fill: 2, look: 2100000 },
+  { id: 'hard', name: 'โชว์ใหญ่', gap: 185, fill: 9, look: 1650000 }
+];
 const SONGS = [
-  { id: 'twinkle', name: 'Twinkle Twinkle', thai: 'ดาวน้อยเปล่งแสง', by: 'ทำนองฝรั่งเศส ราว ค.ศ. 1761', bpm: 100, beats: 4, level: 1, look: 'aurora', gap: [400], naps: [3, 7, 11, 15],
+  { id: 'twinkle', world: 0, name: 'Twinkle Twinkle', thai: 'ดาวน้อยเปล่งแสง', by: 'ทำนองฝรั่งเศส ราว ค.ศ. 1761', bpm: 100, beats: 4, groove: 'lullaby', gap: [400], naps: [3, 7, 11, 15],
     chords: 'C|F,C|F,C|G,C|C,F|C,G|C,F|C,G|C|F,C|F,C|G,C', form: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 4, 5, 6, 7, 8, 9, 10, 11],
     notes: 'C C G G|A A G:2|F F E E|D D C:2|G G F F|E E D:2|G G F F|E E D:2|C C G G|A A G:2|F F E E|D D C:2' },
-  { id: 'jacques', name: 'Frère Jacques', thai: 'นิ้วโป้งอยู่ไหน', by: 'ทำนองฝรั่งเศส ศตวรรษที่ 18', bpm: 108, beats: 4, level: 1, look: 'sakura', gap: [400, 8, 260], naps: [3, 7, 11],
+  { id: 'jacques', world: 0, name: 'Frère Jacques', thai: 'นิ้วโป้งอยู่ไหน', by: 'ทำนองฝรั่งเศส ศตวรรษที่ 18', bpm: 108, beats: 4, groove: 'march', gap: [400, 8, 260], naps: [3, 7, 11],
     chords: 'C|C|C|C|C|C|C1,G1,C2|C1,G1,C2', form: [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7],
     notes: 'C D E C|C D E C|E F G:2|E F G:2|G:.5 A:.5 G:.5 F:.5 E C|G:.5 A:.5 G:.5 F:.5 E C|C G3 C:2|C G3 C:2' },
-  { id: 'birthday', name: 'Happy Birthday', thai: 'สุขสันต์วันเกิด', by: 'Patty และ Mildred Hill ค.ศ. 1893', bpm: 104, beats: 3, level: 1, look: 'sakura', gap: [400], naps: [3, 7, 11],
-    chords: 'C|C|G|G|C|C|F|C2,G1|C|C|G|G|C|C|F|C2,G1|C',
-    notes: '-:2 G:.75 G:.25|A G C5|B:2 G:.75 G:.25|A G D5|C5:2 G:.75 G:.25|G5 E5 C5|B A F5:.75 F5:.25|E5 C5 D5|C5:2 G:.75 G:.25|A G C5|B:2 G:.75 G:.25|A G D5|C5:2 G:.75 G:.25|G5 E5 C5|B A F5:.75 F5:.25|E5 C5 D5|C5:3' },
-  { id: 'jingle', name: 'Jingle Bells', thai: 'จิงเกิลเบลส์', by: 'James Pierpont ค.ศ. 1857', bpm: 112, beats: 4, level: 2, look: 'aurora', gap: [260], naps: [3, 8, 11],
+  { id: 'chang', world: 0, name: 'ช้าง ช้าง ช้าง', thai: 'ทำนองพม่าเขว', by: 'เพลงไทยเดิม', bpm: 138, beats: 4, groove: 'fair', gap: [400, 12, 210], naps: [5, 10, 17, 22],
+    chords: 'C|C|C|C|C|C,G|Am,G|C|F,G|C|F,C|G,C', form: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    notes: '-:2 G:2|G:2 G:2|- G E:1.5 D:.5|E G C:2|- G E:1.5 D:.5|E C D:1.5 C:.5|A3 C C:1.5 A3:.5|G3 C:2.5 C:.5|A3 C C:1.5 A3:.5|G3 C:2 G|A G E:2|D:2 C:2' },
+
+  { id: 'jingle', world: 1, name: 'Jingle Bells', thai: 'จิงเกิลเบลส์', by: 'James Pierpont ค.ศ. 1857', bpm: 112, beats: 4, groove: 'sleigh', gap: [260], naps: [3, 9, 12], ducks: [7, 15],
     chords: 'C|C|C|C|F|C|D|G|C|C|C|C|F|C|G|C',
     notes: 'E E E:2|E E E:2|E G C:1.5 D:.5|E:4|F F F:1.5 F:.5|F E E E:.5 E:.5|E D D E|D:2 G:2|E E E:2|E E E:2|E G C:1.5 D:.5|E:4|F F F:1.5 F:.5|F E E E:.5 E:.5|G G F D|C:4' },
-  { id: 'joy', name: 'Ode to Joy', thai: 'บทเพลงแห่งความสุข', by: 'Ludwig van Beethoven ค.ศ. 1824', bpm: 116, beats: 4, level: 2, look: 'sakura', gap: [255], naps: [4, 8, 12],
-    chords: 'C|G|C|C,G|C|G|C|G,C|G|G,C|G,C|Am,G|C|G|C|G,C',
-    notes: 'E E F G|G F E D|C C D E|E:1.5 D:.5 D:2|E E F G|G F E D|C C D E|D:1.5 C:.5 C:2|D D E C|D E:.5 F:.5 E C|D E:.5 F:.5 E D|C D G3:2|E E F G|G F E D|C C D E|D:1.5 C:.5 C:2' },
-  { id: 'wish', name: 'We Wish You a Merry Christmas', thai: 'สุขสันต์วันคริสต์มาส', by: 'เพลงพื้นบ้านอังกฤษ', bpm: 126, beats: 3, level: 2, look: 'aurora', gap: [400], naps: [4, 10, 20],
+  { id: 'wish', world: 1, name: 'We Wish You a Merry Christmas', thai: 'สุขสันต์วันคริสต์มาส', by: 'เพลงพื้นบ้านอังกฤษ', bpm: 126, beats: 3, groove: 'waltz', gap: [400], naps: [4, 10, 20], ducks: [8, 16, 24],
     chords: 'C|C|F|D|G|E|Am|F1,G2|C|C|G|Am|G|C|C|F1,G2|C', form: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 8, 1, 2, 3, 4, 5, 6, 7, 16],
     notes: '-:2 G|C5 C5:.5 D5:.5 C5:.5 B:.5|A A A|D5 D5:.5 E5:.5 D5:.5 C5:.5|B G G|E5 E5:.5 F5:.5 E5:.5 D5:.5|C5 A G:.5 G:.5|A D5 B|C5:2 G|C5 C5 C5|B:2 B|C5 B A|G:2 D5|E5 D5 C5|G5 G G:.5 G:.5|A D5 B|C5:3' },
-  { id: 'first', name: 'เพลงแรกของวง', thai: 'ทำนองแต่งเอง', by: 'Pawchestra', bpm: 96, beats: 4, level: 3, look: 'lantern' }
+  { id: 'auld', world: 1, name: 'Auld Lang Syne', thai: 'สามัคคีชุมนุม', by: 'เพลงพื้นบ้านสกอตแลนด์', bpm: 100, beats: 4, groove: 'lullaby', key: 5, gap: [280], naps: [2, 6, 10, 14], ducks: [4, 12, 16],
+    chords: 'C|C|G|C|F|C|G|F,G|C|C|G|C|F|C|G|F,G|C',
+    notes: '-:3 G3|C:1.5 C:.5 C E|D:1.5 C:.5 D E|C:1.5 C:.5 E G|A:3 A|G:1.5 E:.5 E C|D:1.5 C:.5 D E|C:1.5 A3:.5 A3 G3|C:3 A|G:1.5 E:.5 E C|D:1.5 C:.5 D A|G:1.5 E:.5 E G|A:3 A|G:1.5 E:.5 E C|D:1.5 C:.5 D E|C:1.5 A3:.5 A3 G3|C:4' },
+
+  { id: 'joy', world: 2, name: 'Ode to Joy', thai: 'บทเพลงแห่งความสุข', by: 'Ludwig van Beethoven ค.ศ. 1824', bpm: 116, beats: 4, groove: 'march', gap: [255], naps: [4, 8, 12],
+    chords: 'C|G|C|C,G|C|G|C|G,C|G|G,C|G,C|Am,G|C|G|C|G,C',
+    notes: 'E E F G|G F E D|C C D E|E:1.5 D:.5 D:2|E E F G|G F E D|C C D E|D:1.5 C:.5 C:2|D D E C|D E:.5 F:.5 E C|D E:.5 F:.5 E D|C D G3:2|E E F G|G F E D|C C D E|D:1.5 C:.5 C:2' },
+  { id: 'sakura', world: 2, name: 'Sakura Sakura', thai: 'ซากุระ', by: 'เพลงพื้นบ้านญี่ปุ่น', bpm: 92, beats: 4, groove: 'taiko', gap: [310], naps: [4, 8, 11],
+    chords: 'Am|Am|F|Dm|Am|Em|F|Dm|Am|Em|Am|Am|Dm|Am',
+    notes: 'A A B:2|A A B:2|A B C5 B|A B:.5 A:.5 F:2|E C E F|E E:.5 C:.5 B3:2|A B C5 B|A B:.5 A:.5 F:2|E C E F|E E:.5 C:.5 B3:2|A A B:2|A A B:2|E F B:.5 A:.5 F|E:4' },
+  { id: 'first', world: 2, name: 'เพลงแรกของวง', thai: 'ทำนองแต่งเอง', by: 'Pawchestra', bpm: 96, beats: 4, groove: 'pop' },
+
+  { id: 'elise', world: 3, name: 'Für Elise', thai: 'แด่เอลิเซ', by: 'Ludwig van Beethoven ค.ศ. 1810', bpm: 146, beats: 3, groove: 'music box', gap: [390], naps: [6, 14, 26],
+    chords: 'Am|Am|Am|E|Am|Am|Am|E|Am|Am|C|G|Am|E|E|Am', form: [0, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 1, 2, 3, 4, 5, 6, 7, 15],
+    notes: '-:2 E5:.5 D#5:.5|E5:.5 D#5:.5 E5:.5 B:.5 D5:.5 C5:.5|A:1.5 C:.5 E:.5 A:.5|B:1.5 E:.5 G#:.5 B:.5|C5:1.5 E:.5 E5:.5 D#5:.5|E5:.5 D#5:.5 E5:.5 B:.5 D5:.5 C5:.5|A:1.5 C:.5 E:.5 A:.5|B:1.5 E:.5 C5:.5 B:.5|A:2 E5:.5 D#5:.5|A:1.5 B:.5 C5:.5 D5:.5|E5:1.5 G:.5 F5:.5 E5:.5|D5:1.5 F:.5 E5:.5 D5:.5|C5:1.5 E:.5 D5:.5 C5:.5|B:1.5 E:.5 E5|D#5 E5:1.5 D#5:.5|A:3' },
+  { id: 'swan', world: 3, name: 'Swan Lake', thai: 'ทะเลสาบหงส์', by: 'Pyotr Ilyich Tchaikovsky ค.ศ. 1876', bpm: 92, beats: 4, groove: 'ballet', key: 2, gap: [320], naps: [5, 9, 13],
+    chords: 'Am|Am|F|Dm,E|Am', form: [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 4],
+    notes: 'E5:2 A:.5 B:.5 C5:.5 D5:.5|E5:1.5 C5:.5 E5:1.5 C5:.5|E5:1.5 A:.5 C5:.5 A:.5 F:.5 C5:.5|A:2.5 D5:.5 C5:.5 B:.5|A:4' },
+  { id: 'mountain', world: 3, name: 'In the Hall of the Mountain King', thai: 'ในถ้ำราชาภูเขา', by: 'Edvard Grieg ค.ศ. 1875', bpm: [104, 184], beats: 4, groove: 'creep', gap: [420], naps: [7, 15],
+    chords: 'A5|A5|A5|A5|E5|E5|E5|E5|A5', form: [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 0, 1, 2, 3, 8], lift: [[8, 0], [16, 12]],
+    notes: 'A3:.5 B3:.5 C:.5 D:.5 E:.5 C:.5 E|D#:.5 B3:.5 D# D:.5 Bb3:.5 D|A3:.5 B3:.5 C:.5 D:.5 E:.5 C:.5 E:.5 A:.5|G:.5 E:.5 C:.5 E:.5 G:2|E:.5 F#:.5 G#:.5 A:.5 B:.5 G#:.5 B|C5:.5 G#:.5 C5 B:.5 G#:.5 B|E:.5 F#:.5 G#:.5 A:.5 B:.5 G#:.5 B|C5:.5 G#:.5 C5 B:2|A3 -:1 A3 -:1' },
+
+  { id: 'birthday', world: 4, name: 'Happy Birthday', thai: 'สุขสันต์วันเกิด', by: 'Patty และ Mildred Hill ค.ศ. 1893', bpm: 112, beats: 3, groove: 'waltz', gap: [400], naps: [3, 7, 11], ducks: [9, 16],
+    chords: 'C|C|G|G|C|C|F|C2,G1|C|C|G|G|C|C|F|C2,G1|C',
+    notes: '-:2 G:.75 G:.25|A G C5|B:2 G:.75 G:.25|A G D5|C5:2 G:.75 G:.25|G5 E5 C5|B A F5:.75 F5:.25|E5 C5 D5|C5:2 G:.75 G:.25|A G C5|B:2 G:.75 G:.25|A G D5|C5:2 G:.75 G:.25|G5 E5 C5|B A F5:.75 F5:.25|E5 C5 D5|C5:3' },
+  { id: 'cancan', world: 4, name: 'Can-Can', thai: 'แคนแคน', by: 'Jacques Offenbach ค.ศ. 1858', bpm: [128, 164], beats: 4, groove: 'march', gap: [340], naps: [5, 13, 21], ducks: [7, 15, 23], lift: [[8, 2], [16, 4]],
+    chords: 'C,G|C|G|C,G|C,G|C|G|C', form: [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7],
+    notes: 'C:2 D:.5 F:.5 E:.5 D:.5|G G G:.5 A:.5 E:.5 F:.5|D D D:.5 F:.5 E:.5 D:.5|C:.5 C5:.5 B:.5 A:.5 G:.5 F:.5 E:.5 D:.5|C:2 D:.5 F:.5 E:.5 D:.5|G G G:.5 A:.5 E:.5 F:.5|D D D:.5 F:.5 E:.5 D:.5|C:.5 G:.5 D:.5 E:.5 C:2' },
+  { id: 'korobeiniki', world: 4, name: 'Korobeiniki', thai: 'พ่อค้าเร่', by: 'เพลงพื้นบ้านรัสเซีย', bpm: [124, 158], beats: 4, groove: 'polka', gap: [350], naps: [5, 12, 21], ducks: [7, 15, 23],
+    chords: 'E|Am|E|Am|Dm|Am|E|Am', form: [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7],
+    notes: 'E5 B:.5 C5:.5 D5 C5:.5 B:.5|A A:.5 C5:.5 E5 D5:.5 C5:.5|B:1.5 C5:.5 D5 E5|C5 A A:2|D5:1.5 F5:.5 A5 G5:.5 F5:.5|E5:1.5 C5:.5 E5 D5:.5 C5:.5|B B:.5 C5:.5 D5 E5|C5 A A:2' },
+
+  { id: 'canon', world: 5, name: 'Canon in D', thai: 'แคนนอน', by: 'Johann Pachelbel ราว ค.ศ. 1690', bpm: 84, beats: 4, groove: 'ballet', key: 2, gap: [340], naps: [5, 10, 14], ducks: [7, 16],
+    chords: 'C,G|Am,Em|F,C|F,G|C,G|Am,Em|F,C|F,G|C,G|Am,Em|F,C|F,G|C', form: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 8, 9, 10, 11, 12],
+    notes: 'E5:2 D5:2|C5:2 B:2|A:2 G:2|A:2 B:2|C5 E5 G5 F5|E5 C5 E5 D5|C5 A C5 G5|F5 A5 G5 F5|G5:.5 E5:.25 F5:.25 G5:.5 E5:.25 F5:.25 G5:.25 G:.25 A:.25 B:.25 C5:.25 D5:.25 E5:.25 F5:.25|E5:.5 C5:.25 D5:.25 E5:.5 E:.25 F:.25 G:.25 A:.25 G:.25 F:.25 G:.25 E:.25 F:.25 G:.25|F:.5 A:.25 G:.25 F:.5 E:.25 D:.25 E:.25 D:.25 C:.25 D:.25 E:.25 F:.25 G:.25 A:.25|F:.5 A:.25 G:.25 A:.5 B:.25 C5:.25 G:.25 A:.25 B:.25 C5:.25 D5:.25 E5:.25 F5:.25 G5:.25|E5:4' },
+  { id: 'turca', world: 5, name: 'Rondo Alla Turca', thai: 'มาร์ชตุรกี', by: 'Wolfgang Amadeus Mozart ราว ค.ศ. 1783', bpm: 112, beats: 4, groove: 'polka', gap: [260], naps: [3, 12, 18], ducks: [8, 20],
+    chords: 'Am|Am|Am|Em|B,Em|Em|C,G|C,G|Am,E|Am,E|Am|Am,F|Am,Dm|Am1,E1,Am2', form: [0, 1, 2, 3, 4, 1, 2, 3, 5, 6, 7, 8, 9, 1, 10, 11, 12, 1, 10, 11, 13],
+    notes: '-:3 B:.25 A:.25 G#:.25 A:.25|C5 D5:.25 C5:.25 B:.25 C5:.25 E5 F5:.25 E5:.25 D#5:.25 E5:.25|B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 C6 A5:.5 C6:.5|B5:.5 A5:.5 G5:.5 A5:.5 B5:.5 A5:.5 G5:.5 A5:.5|B5:.5 A5:.5 G5:.5 F#5:.5 E5 B:.25 A:.25 G#:.25 A:.25|B5:.5 A5:.5 G5:.5 F#5:.5 E5 E5:.5 F5:.5|G5:.5 G5:.5 A5:.25 G5:.25 F5:.25 E5:.25 D5 E5:.5 F5:.5|G5:.5 G5:.5 A5:.25 G5:.25 F5:.25 E5:.25 D5 C5:.5 D5:.5|E5:.5 E5:.5 F5:.25 E5:.25 D5:.25 C5:.25 B C5:.5 D5:.5|E5:.5 E5:.5 F5:.25 E5:.25 D5:.25 C5:.25 B B:.25 A:.25 G#:.25 A:.25|B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 C6 A5:.5 B5:.5|C6:.5 B5:.5 A5:.5 G#5:.5 A5:.5 E5:.5 F5:.5 D5:.5|C5 B A B:.25 A:.25 G#:.25 A:.25|C5 B A:2' },
+  { id: 'tell', world: 5, name: 'William Tell', thai: 'วิลเลียม เทลล์', by: 'Gioachino Rossini ค.ศ. 1829', bpm: [126, 160], beats: 4, groove: 'gallop', gap: [340], naps: [4, 12, 20], ducks: [8, 16, 25], lift: [[9, 2], [17, 5]],
+    chords: 'C|C|C,G|C|G,C|C', form: [0, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 5],
+    notes: '-:3.5 G:.25 G:.25|G:.5 G:.25 G:.25 G:.5 G:.25 G:.25 C5:.5 D5:.5 E5:.5 G:.25 G:.25|G:.5 G:.25 G:.25 G:.5 C5:.25 E5:.25 D5:.5 B:.5 G:.5 G:.25 G:.25|G:.5 G:.25 G:.25 G:.5 G:.25 G:.25 C5:.5 D5:.5 E5:.5 C5:.25 E5:.25|G5:1.25 F5:.25 E5:.25 D5:.25 C5:.5 E5:.5 C5:.5 G:.25 G:.25|C5:.5 E5:.5 C5:1 C5:2' }
 ];
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const semi = (n, acc) => STEP[n] + (acc === '#' ? 1 : acc === 'b' ? -1 : 0);
+
+/* ---------- time: a song may speed up, so beats and microseconds are looked up, never multiplied ---------- */
+function clockOf(bpm, beats, bars) {
+  const total = beats * bars, at = [0];
+  if (!Array.isArray(bpm)) { const b = Math.round(60e6 / bpm); for (let i = 1; i <= total + beats * 2; i++) at.push(i * b); }
+  else for (let i = 1; i <= total + beats * 2; i++) { const u = Math.min(1, Math.floor((i - 1) / beats) / (bars - 1)); at.push(at[i - 1] + Math.round(60e6 / (bpm[0] + (bpm[1] - bpm[0]) * u))); }
+  return clockFrom(at);
+}
+/* at: the microsecond of every beat */
+function clockFrom(at) {
+  const last = at.length - 1;
+  const us = beat => { const i = Math.max(0, Math.min(last - 1, Math.floor(beat + 1e-9))); return Math.round(at[i] + (beat - i) * (at[i + 1] - at[i])); };
+  const beat = t => { let a = 0, b = last - 1; while (a < b) { const m = (a + b + 1) >> 1; if (at[m] <= t) a = m; else b = m - 1; } return a + (t - at[a]) / (at[a + 1] - at[a]); };
+  return { us, beat, len: t => { const i = Math.max(0, Math.min(last - 1, Math.floor(beat(t)))); return at[i + 1] - at[i]; } };
+}
+
+/* reads the text of a song: melody [{ beat, bar, tone, beats }] and chords [{ beat, beats, root, kind }] */
+function readSong(song) {
+  const N = song.beats, bar = song.notes.split('|'), chord = song.chords.split('|'), form = song.form || bar.map((_, i) => i), tune = [], chords = [];
+  form.forEach((b, i) => {
+    let at = i * N; const up = (song.key || 0) + (song.lift || []).reduce((s, [from, n]) => i >= from ? n : s, 0);
+    for (const w of bar[b].trim().split(/ +/)) {
+      const [, n, acc, o, len] = /^([A-G-])([#b]?)(\d?)(?::([\d.]+))?$/.exec(w), beats = +(len || 1);
+      if (n !== '-') tune.push({ beat: at, bar: i, tone: 12 * (+(o || 4) + 1) + semi(n, acc) + up, beats }); at += beats;
+    }
+    if (Math.abs(at - (i + 1) * N) > 1e-6) throw new Error(`${song.id} bar ${b} has ${at - i * N} beats`);
+    const parts = chord[b].split(',').map(x => /^([A-G])([#b]?)([m5]?)(\d?)$/.exec(x)), sum = parts.reduce((s, x) => s + +(x[4] || 1), 0); let c = i * N;
+    for (const x of parts) { const beats = N * +(x[4] || 1) / sum; chords.push({ root: (semi(x[1], x[2]) + up + 120) % 12, kind: x[3], beat: c, beats }); c += beats; }
+  });
+  return { N, bars: form.length, tune, chords, clock: clockOf(song.bpm, N, form.length) };
+}
 
 /* Turns a melody into notes for the three animals, one finger most of the time:
    the dog takes the first beat of a bar, and beats the melody leaves free · the pig takes long notes · the cat takes the rest.
-   In a nap the whole melody turns grey, and the dog gets a note one beat before every grey one, so it can fill them all. */
-function arrange(song) {
-  const beatUs = Math.round(60e6 / song.bpm), N = song.beats, barUs = N * beatUs, bar = song.notes.split('|'), chord = song.chords.split('|'), form = song.form || bar.map((_, i) => i);
-  const us = beat => Math.round(beat * beatUs), whole = beat => Math.abs(beat - Math.round(beat)) < 1e-6;
-  const tune = [], chords = [], soft = [], notes = [];
-  form.forEach((b, i) => {
-    let at = i * N;
-    for (const w of bar[b].trim().split(/ +/)) { const [, n, o, len] = /^([A-G-])(\d?)(?::([\d.]+))?$/.exec(w), beats = +(len || 1); if (n !== '-') tune.push({ beat: at, bar: i, tone: 12 * (+(o || 4) + 1) + STEP[n], beats }); at += beats; }
-    if (Math.abs(at - (i + 1) * N) > 1e-6) throw new Error(`${song.id} bar ${b} has ${at - i * N} beats`);
-    const parts = chord[b].split(',').map(x => /^([A-G])(m?)(\d?)$/.exec(x)), sum = parts.reduce((s, x) => s + +(x[3] || 1), 0); let c = i * N;
-    for (const x of parts) { const beats = N * +(x[3] || 1) / sum; chords.push({ root: STEP[x[1]], minor: !!x[2], at: us(c), len: us(beats) }); c += beats; }
-  });
-  const root = beat => 36 + chords.filter(h => h.at <= us(beat) + 1).pop().root, asleep = i => song.naps.includes(i);
-  const play = t => soft.push({ at: us(t.beat), tone: t.tone, len: us(t.beats), tune: true });
+   In a nap the whole melody turns grey, and the dog gets a note one beat before every grey one, so it can fill them all.
+   x: { N, bars, tune, chords, clock, naps, ducks, gapOf(bar), fill, double } */
+function arrange(x) {
+  const { N, bars, clock } = x, us = clock.us, whole = b => Math.abs(b - Math.round(b)) < 1e-6, notes = [], soft = [], rolls = [];
+  const chordAt = beat => x.chords.filter(h => h.beat <= beat + 1e-6).pop() || x.chords[0], root = beat => 36 + chordAt(beat).root;
+  const asleep = i => x.naps.includes(i), rolling = i => x.ducks.includes(i), span = (a, b) => us(a + b) - us(a);
+  const play = t => soft.push({ at: us(t.beat), tone: t.tone, len: span(t.beat, t.beats), tune: true });
   /* too close together for one hand: the note on the beat stays, the game plays the other one */
   const taps = [];
-  for (const t of tune) {
-    const [first, from, then] = song.gap, gap = from != null && t.bar >= from ? then : first;
+  for (const t of x.tune) {
+    if (rolling(t.bar)) { play(t); continue; }
     if (asleep(t.bar)) { if (whole(t.beat)) taps.push({ ...t, grey: true }); else play(t); continue; }
     const last = taps[taps.length - 1];
-    if (last && !last.grey && (t.beat - last.beat) * beatUs / 1000 < gap) { if (whole(t.beat) && !whole(last.beat)) { play(taps.pop()); taps.push(t); } else play(t); } else taps.push(t);
+    if (last && !last.grey && (us(t.beat) - us(last.beat)) / 1000 < x.gapOf(t.bar)) { if (whole(t.beat) && !whole(last.beat)) { play(taps.pop()); taps.push(t); } else play(t); } else taps.push(t);
   }
-  const wants = new Set(taps.filter(t => t.grey).map(t => t.beat - 1)), dog = new Map();   // the dog's notes, by beat
+  const wants = new Set(taps.filter(t => t.grey).map(t => Math.round(t.beat) - 1)), dog = new Map();   // the dog's notes, by beat
   for (const t of taps) {
-    const add = more => notes.push({ bar: t.bar, at: us(t.beat), len: 0, tone: t.tone, ...more });
+    const add = more => notes.push({ bar: t.bar, beat: t.beat, at: us(t.beat), len: 0, tone: t.tone, ...more });
     if (t.grey) add({ lane: 1, grey: true });
-    else if (wants.has(t.beat) || (t.beats < 2 && t.beat % N === 0)) dog.set(t.beat, t.tone);
-    else if (t.beats >= 2) { add({ lane: 3, len: us(t.beats <= 2 ? 1.5 : t.beats - 1), tone: root(t.beat), tune: t.tone, hold: true }); }
+    else if (whole(t.beat) && (wants.has(Math.round(t.beat)) || (t.beats < 2 && Math.round(t.beat) % N === 0))) dog.set(Math.round(t.beat), t.tone);
+    else if (t.beats >= 2) add({ lane: 3, len: span(t.beat, t.beats <= 2 ? 1.5 : t.beats - 1), tone: root(t.beat), tune: t.tone, hold: true });
     else add({ lane: 1 });
   }
-  /* the cat's two lanes: within a bar the higher notes are on the right; a note that repeats changes sides */
-  form.forEach((_, i) => { const L = notes.filter(n => n.bar === i && n.lane === 1), tones = [...new Set(L.map(n => n.tone))].sort((a, b) => a - b); L.forEach((n, j) => { n.lane = tones.length < 2 ? 1 + (i + j) % 2 : tones.indexOf(n.tone) >= tones.length / 2 ? 2 : 1; }); });
-  for (const b of wants) if (b >= 0 && !dog.has(b)) dog.set(b, null);
-  form.forEach((_, i) => {
-    const busy = b => taps.some(t => !t.grey && t.beat === b) || dog.has(b), mine = () => [...dog.keys()].filter(b => b >= i * N && b < (i + 1) * N).length;
-    if (i === 0 && !tune.some(t => t.bar === 0 && t.beat === 0)) return;               // a pickup stays free
-    for (let k = 1; k < N && mine() < 2; k++) { const b = i * N + k; if (busy(b) || (asleep(i) && k === N - 1) || i === form.length - 1) continue; dog.set(b, null); }
+  /* the big show: where the melody walks in whole beats, the cat adds a passing note half a beat later */
+  if (x.double) taps.forEach((t, i) => {
+    const n = taps[i + 1]; if (!n || t.grey || n.grey || t.bar < 2 || !whole(t.beat) || t.beats >= 2 || n.beat - t.beat < 0.99 || n.beat - t.beat > 1.01 || Math.round(t.beat) % 2 === 0 || us(t.beat + 0.5) - us(t.beat) < 200000) return;
+    const h = chordAt(t.beat + 0.5), up = [0, h.kind === 'm' ? 3 : 4, 7].map(k => (h.root + k) % 12), aim = (t.tone + n.tone) / 2 + (n.tone >= t.tone ? 1 : -1);
+    let tone = Math.round(aim), d = 0; while (!up.includes(((tone % 12) + 12) % 12)) { d = d <= 0 ? 1 - d : -d; tone = Math.round(aim) + d; }
+    notes.push({ bar: t.bar, beat: t.beat + 0.5, at: us(t.beat + 0.5), len: 0, tone, lane: 1, extra: true });
   });
-  for (const [b, tone] of dog) notes.push({ lane: 0, bar: Math.floor(b / N), at: us(b), len: 0, ...(tone ? { tone } : {}) });
-  notes.sort((a, b) => a.at - b.at || a.lane - b.lane).forEach((n, i) => { n.id = i; });
-  soft.sort((a, b) => a.at - b.at);
-  return { beatUs, barUs, beats: N, bars: form.length, endUs: form.length * barUs, notes, naps: [...song.naps], soft, chords };
+  notes.sort((a, b) => a.at - b.at);
+  /* the cat's two lanes: within a bar the higher notes are on the right; a note that repeats, or follows quickly, changes sides */
+  for (let i = 0; i < bars; i++) {
+    const L = notes.filter(n => n.bar === i && n.lane === 1), tones = [...new Set(L.map(n => n.tone))].sort((a, b) => a - b);
+    L.forEach((n, j) => { n.lane = tones.length < 2 ? 1 + (i + j) % 2 : tones.indexOf(n.tone) >= tones.length / 2 ? 2 : 1; });
+  }
+  const cat = notes.filter(n => n.lane === 1 || n.lane === 2);
+  cat.forEach((n, i) => { const p = cat[i - 1]; if (p && !n.grey && n.at - p.at < 250000 && n.lane === p.lane) n.lane = 3 - n.lane; });
+  for (const b of wants) if (b >= 0 && !dog.has(b)) dog.set(b, null);
+  const held = b => notes.some(n => n.hold && us(b) > n.at - 1000 && us(b) <= n.at + n.len);
+  for (let i = 0; i < bars; i++) {
+    if (rolling(i)) continue;
+    const busy = b => taps.some(t => !t.grey && Math.abs(t.beat - b) < 1e-6) || dog.has(b), mine = () => [...dog.keys()].filter(b => b >= i * N && b < (i + 1) * N).length;
+    if (i === 0 && !x.tune.some(t => t.bar === 0 && t.beat === 0)) continue;               // a pickup stays free
+    for (let k = 1; k < N && mine() < x.fill; k++) { const b = i * N + k; if (busy(b) || (asleep(i) && k === N - 1) || i === bars - 1) continue; dog.set(b, null); }
+    /* the big show: dog and cat together on the strong beats */
+    if (x.double && !asleep(i) && i > 1) for (const k of N === 4 ? [0, 2] : [0]) { const b = i * N + k; if (!dog.has(b) && !held(b) && cat.some(n => Math.abs(n.beat - b) < 1e-6)) dog.set(b, null); }
+  }
+  /* a quick song has hardly a long note: then the pig takes over the first beat of every fourth bar from the dog */
+  if (notes.filter(n => n.hold).length < bars / 8) for (let i = 1; i < bars - 1; i += 4) {
+    const k = [i, i + 1, i + 2].find(j => j < bars - 1 && !asleep(j) && !rolling(j) && dog.has(j * N) && !(dog.has(j * N + 1) && cat.some(n => Math.abs(n.beat - j * N - 1) < 0.26)) && !held(j * N) && !held(j * N + 1)); if (k == null) continue;
+    const b = k * N, tone = dog.get(b); dog.delete(b); notes.push({ bar: k, beat: b, at: us(b), len: span(b, 1.25), tone: root(b), lane: 3, hold: true, ...(tone ? { tune: tone } : {}) });
+  }
+  for (const [b, tone] of dog) notes.push({ lane: 0, bar: Math.floor(b / N), beat: b, at: us(b), len: 0, ...(tone ? { tone } : {}) });
+  for (const i of x.ducks) {
+    const len = us((i + 1) * N - 0.6) - us(i * N), h = chordAt(i * N), up = h.kind === 'm' ? [0, 3, 7] : h.kind === '5' ? [0, 7, 12] : [0, 4, 7], base = 60 + h.root % 12;
+    rolls.push({ id: rolls.length, bar: i, at: us(i * N), len, need: Math.max(5, Math.round(len / 1e6 * x.rate)), tones: [0, 1, 2, 3, 4, 5].map(k => base + up[k % 3] + 12 * Math.floor(k / 3)) });
+  }
+  return { notes, soft, rolls };
 }
+
+/* the guests' tricks: a frog carries a fish over to the other lane · the owl puts the lights out for two bars */
+function invite(chart, guests, diff) {
+  const cat = chart.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2)), every = [4, 2, 1][diff], from = diff ? 2 : 4;
+  if (guests.includes('frog')) {
+    let k = 0;
+    cat.forEach((n, i) => { const p = cat[i - 1]; if (n.bar < from || (p && n.at - p.at < 380000)) return; if (k++ % every === 0 && !chart.rolls.some(r => n.at > r.at && n.at < r.at + r.len + 1200000)) n.hop = 3 - n.lane; });
+  }
+  chart.dark = [];
+  const busy = b => chart.naps.includes(b) || chart.rolls.some(r => r.bar === b);   // one surprise at a time
+  if (guests.includes('owl')) for (let b = 4 + (diff ? 0 : 2); b < chart.bars - 2; b++) { if (busy(b) || busy(b + 1)) continue; chart.dark.push({ start: chart.barAt[b], end: chart.barAt[b + 2] }); b += guests.length > 1 ? 8 : 5; }
+  return chart;
+}
+function wrap(x, made, more) {
+  const { clock, N, bars } = x, us = clock.us, barAt = Array.from({ length: bars + 1 }, (_, i) => us(i * N));
+  made.notes.sort((a, b) => a.at - b.at || a.lane - b.lane).forEach((n, i) => { n.id = i; n.next = us(n.beat + 1); });
+  made.soft.sort((a, b) => a.at - b.at);
+  return { beatUs: us(1), barUs: us(N), beats: N, bars, barAt, endUs: barAt[bars], us, beat: clock.beat, beatLen: clock.len, naps: [...x.naps], ...made,
+    chords: x.chords.map(h => ({ root: h.root, kind: h.kind, minor: h.kind === 'm', at: us(h.beat), len: us(h.beat + h.beats) - us(h.beat), beat: h.beat, beats: h.beats })),
+    tune: x.tune.map(t => ({ at: us(t.beat), len: us(t.beat + t.beats) - us(t.beat), tone: t.tone, beat: t.beat, beats: t.beats })), ...more };
+}
+
 const songOf = id => SONGS.find(s => s.id === id) || SONGS[0];
-function buildChart(id = 'first') { const song = songOf(id); return { id: song.id, ...(song.notes ? arrange(song) : firstChart()) }; }
-if (typeof module !== 'undefined') { globalThis.firstChart = require('./chart.js').firstChart; module.exports = { SONGS, buildChart }; }
+/* how: { rate: faster or slower, guests: other tricks than the world's own } */
+function buildChart(id = 'first', diff = 1, how = {}) {
+  const song = songOf(id), D = DIFFS[diff], rate = how.rate || 1, bpm = Array.isArray(song.bpm) ? song.bpm.map(b => b * rate) : song.bpm * rate, guests = how.guests || WORLDS[song.world].guests;
+  const x = song.notes ? readSong({ ...song, bpm }) : readFirst(bpm);
+  Object.assign(x, { naps: song.naps || x.naps, ducks: song.ducks && guests.includes('duck') ? song.ducks : [], fill: D.fill, double: diff === 2, rate: [3, 4.4, 5.6][diff] });
+  x.gapOf = bar => { const [a, from, b] = song.gap || [0]; return (D.gap || (from != null && bar >= from ? b : a)) / rate; };
+  const made = song.notes || diff !== 1 ? arrange(x) : firstNotes(x);
+  return invite(wrap(x, made, { id: song.id, diff, look: D.look, groove: song.groove }), guests, diff);
+}
+/* how demanding a chart is, 1 to 10, from the taps in its busiest eight seconds */
+function levelOf(chart) {
+  const taps = [...chart.notes.filter(n => !n.grey).map(n => n.at), ...chart.rolls.flatMap(r => Array.from({ length: Math.round(r.need * 0.6) }, (_, i) => r.at + r.len * i / r.need))].sort((a, b) => a - b);
+  let most = 0; for (let i = 0, j = 0; j < taps.length; j++) { while (taps[j] - taps[i] > 8e6) i++; most = Math.max(most, j - i + 1); }
+  const hops = chart.notes.filter(n => n.hop).length / Math.max(1, taps.length), dark = chart.dark.length ? 0.4 : 0;
+  return Math.max(1, Math.min(10, Math.round((most / 8 - 1) * 2.1 + hops * 2 + dark)));
+}
+if (typeof module !== 'undefined') { Object.assign(globalThis, require('./chart.js'), { clockOf }); module.exports = { SONGS, WORLDS, DIFFS, buildChart, levelOf, clockFrom, clockOf, arrange, wrap, invite, songOf }; }
