@@ -88,7 +88,7 @@ function playDaily() { const d = dailyOf(); wake().then(() => { today = d; setSo
 /* ---------- keys and touches outside a song ---------- */
 function menuKey(e) {
   const on = document.body.dataset.page, button = e.target.closest && e.target.closest('button,input,summary'), tap = (e.code === 'Space' || e.code === 'Enter') && !e.repeat;
-  if (e.code === 'Escape' && !e.repeat) return on === 'menu' ? stopPreview() : openMenu();
+  if (e.code === 'Escape' && !e.repeat) return on === 'menu' ? stopPreview() : on === 'picture' ? page('end') : openMenu();
   if (on === 'tune' && !button && !e.repeat && !e.metaKey && !e.ctrlKey && e.code !== 'Tab') { e.preventDefault(); return tuneTap(e.timeStamp); }
   if (on === 'menu') {
     const list = songsIn(world), i = list.findIndex(s => s.id === song.id);
@@ -209,16 +209,22 @@ function poster() {
   line($('endTitle').textContent, 24, -6, white); line(x.score.toLocaleString('en'), 34, 48, cols); [0, 1, 2].forEach(i => put(bigStar(i < x.stars ? 1 : 0), 166 + i * 24, 35)); line(song.name, 15, 100, white);
   const tag = pixText('PAWCHESTRA', 11, 120, white); put(tag, w - tag.width - 6, h - tag.height - 2); return c;
 }
+/* the picture is shown first: some browsers and frames neither share nor download, but a picture on the page can always be kept */
+let shot = null;
+async function showPicture() {
+  const blob = await new Promise(ok => poster().toBlob(ok, 'image/png')); if (document.body.dataset.page !== 'end') return;
+  if (shot) URL.revokeObjectURL(shot.url); shot = { url: URL.createObjectURL(blob), file: new File([blob], `pawchestra-${song.id}.png`, { type: 'image/png' }) }; $('shot').src = shot.url; page('picture'); if (hasKeys) $('keep').focus({ preventScroll: true });
+}
 async function sharePicture() {
-  const blob = await new Promise(ok => poster().toBlob(ok, 'image/png')), file = new File([blob], `pawchestra-${song.id}.png`, { type: 'image/png' });
+  const { file, url } = shot;
   try { if (navigator.canShare && navigator.canShare({ files: [file] }) && !hasKeys) return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
-  const a = el('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const a = el('a'); a.href = url; a.download = file.name; a.click();
 }
 
 /* ---------- buttons, and the start ---------- */
 const PAW = window.PAW = { get R() { return R; }, get chart() { return chart; }, get song() { return song; }, get diff() { return diff; }, get P() { return P; }, setSong, setDiff, choose, begin, goWorld, openMenu, draw, finish, songAt, dailyOf, starTotal, cfg, poster, freeze: null, Sound };   // for tests and the console
 const press1 = (id, f) => $(id).addEventListener('click', f);
-press1('play', goOn); press1('how', () => { stopPreview(); openHow(['dog', 'cat', 'pig', 'band', 'duck', 'frog', 'owl'], false); }); press1('other', openMenu); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', sharePicture);
+press1('play', goOn); press1('how', () => { stopPreview(); openHow(['dog', 'cat', 'pig', 'band', 'duck', 'frog', 'owl'], false); }); press1('other', openMenu); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', showPicture); press1('keep', sharePicture); press1('toEnd', () => page('end'));
 press1('syncMinus', () => setSync(syncMs - 10)); press1('syncPlus', () => setSync(syncMs + 10)); press1('syncFix', e => setSync(syncMs + +e.target.dataset.by));
 press1('prevWorld', () => goWorld(world - 1)); press1('nextWorld', () => goWorld(world + 1)); press1('go', go); press1('daily', playDaily); press1('toHats', () => openHats()); press1('toOptions', openOptions); press1('tuneNow', openTune); press1('tuneAgain', openTune); press1('tuneOk', openMenu);
 for (const b of document.querySelectorAll('.back')) b.addEventListener('click', openMenu);

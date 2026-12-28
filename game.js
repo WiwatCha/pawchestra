@@ -65,7 +65,7 @@ function feedBand() {
 }
 
 /* one page at a time; the road and the lanes stay behind it */
-function page(name) { for (const p of ['menu', 'start', 'pause', 'end', 'hud', 'options', 'wardrobe', 'tune']) $(p).hidden = p !== name && !(p === 'hud' && name === 'pause'); document.body.dataset.page = name; }
+function page(name) { for (const p of ['menu', 'start', 'pause', 'end', 'hud', 'options', 'wardrobe', 'tune', 'picture']) $(p).hidden = p !== name && !(p === 'hud' && name === 'pause'); document.body.dataset.page = name; }
 function setSync(ms) { syncMs = Math.max(-300, Math.min(400, Math.round(ms))); store.set('sync', syncMs); showSync(null); }
 function leave() { if (R && !R.over) openMenu(); }
 /* a pause stops the audio clock itself, so every sound already planned keeps its place in the song */
