@@ -85,7 +85,7 @@ function feedBand() {
 }
 
 /* one page at a time; the road and the lanes stay behind it */
-function page(name) { for (const p of ['menu', 'lesson', 'pause', 'end', 'hud', 'options', 'wardrobe', 'tune', 'piano', 'picture']) $(p).hidden = p !== name && !(p === 'hud' && name === 'pause'); document.body.dataset.page = name; }
+function page(name) { for (const p of ['title', 'tale', 'menu', 'lesson', 'pause', 'end', 'hud', 'options', 'wardrobe', 'tune', 'piano', 'picture']) $(p).hidden = p !== name && !(p === 'hud' && name === 'pause'); document.body.dataset.page = name; }
 /* taps that are all late (or all early) by the same amount: the game moves to the player, a part at a time */
 function tune(d) {
   R.taps.push(d / 1000); const by = learnSync(R.taps, syncMs); if (!by) return;

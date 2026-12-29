@@ -148,3 +148,26 @@ kbd{display:inline-block;min-width:30px;padding:1px 8px;border-radius:8px;backgr
 @media(max-width:400px){#lesson .turn .big{padding:4px 18px}#lesson .turn .plain{padding:8px 14px}}
 /* the way home stays in sight on the last page */
 @media(min-height:760px){#end{bottom:var(--road)}}
+/* the first page: buttons on the edge of the stage */
+#title{display:block;padding:0;background:none;overflow:hidden;pointer-events:none}#title button{pointer-events:auto}
+.start{position:absolute;left:0;right:0;bottom:0;height:var(--ledge,190px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:44px 20px calc(10px + env(safe-area-inset-bottom))}
+.start .big{width:min(300px,100%);padding:6px 24px}.start .quiet{min-height:46px;background:#1c0f2acc;font-size:18px}
+.top h1 button{padding:0;border:0;background:none;font:inherit;color:inherit;text-shadow:inherit}
+@media(orientation:landscape){.start{flex-direction:row;gap:16px}.start .big{width:auto;min-width:240px}.start .quiet{min-width:150px;min-height:64px;font-size:20px}}
+@media(max-height:520px){.start{padding-top:30px;padding-bottom:4px}.start .big{min-height:46px;min-width:200px;padding:2px 20px}.start .quiet{min-width:120px;font-size:17px}}
+/* the story: a scene above, the words below */
+#tale{display:block;padding:0;background:none;overflow:hidden;pointer-events:none}#tale button{pointer-events:auto}
+#taleBox{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#2a1740,#190c28);box-shadow:0 -4px 0 #ffcf8a,0 -8px 0 #a8683c,0 -10px 0 #2a1420}
+#taleSay{margin:0;font-size:21px;font-weight:700;line-height:1.4;min-height:2.8em;display:grid;place-items:center;max-width:32em}
+#taleJoke{margin:0;font-size:18px;line-height:1.4;min-height:2.8em;color:#ffe08a;display:grid;place-items:center;max-width:36em}
+#tale .turn{justify-content:space-between}#taleDots{flex:1;display:flex;justify-content:center;gap:8px}#taleDots i{width:9px;height:9px;background:#ffffff40}#taleDots .on{background:#ffd76a;box-shadow:0 0 0 2px #ffd76a}
+#tale .turn .big{background:linear-gradient(#ffca7d,#ff9a42);color:#2a1206;box-shadow:0 4px 0 #a8501b;min-width:104px}#tale .turn .plain{min-width:80px}
+#taleSkip{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));background:#1c0f2ab8}
+.ch{opacity:0;animation:ch .12s forwards}.full #taleSay .ch{animation-duration:0s;animation-delay:0s!important}.full #taleJoke .ch{animation-delay:0s!important}
+@keyframes ch{to{opacity:1}}
+@media(orientation:landscape){#taleSay,#taleJoke{min-height:1.5em}#taleSay{font-size:clamp(20px,2.2vw,34px)}#taleJoke{font-size:clamp(17px,1.8vw,27px)}}
+@media(max-height:520px){#taleBox{padding:8px 14px 8px;gap:1px}#taleSay{font-size:17px}#taleJoke{font-size:15px}#tale .turn .big{min-height:40px}#tale .turn .plain{min-height:40px;padding:4px 12px}}
+@media(prefers-reduced-motion:reduce){.ch{animation:none;opacity:1}}
+/* large screens: larger words and buttons on the first page and in the story */
+@media(min-width:700px) and (min-height:900px){.start .big{width:min(440px,100%);min-height:80px;font-size:34px}.start .quiet{min-height:60px;font-size:24px}#taleSay{font-size:32px}#taleJoke{font-size:26px}#taleBox{gap:12px;padding-top:24px}#tale .turn{width:min(100%,680px)}#tale .turn .big{min-height:60px;font-size:26px;min-width:140px}#tale .turn .plain{min-height:56px;font-size:20px;min-width:104px}#taleSkip{min-height:52px;font-size:20px}}
+@media(min-width:1200px) and (min-height:900px){.start .big{width:auto;min-width:340px}.start .quiet{min-width:220px;min-height:80px}}

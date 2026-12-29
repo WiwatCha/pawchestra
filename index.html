@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="app.webmanifest">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <canvas id="game" aria-label="สนามเล่น 4 ช่อง"></canvas>
@@ -28,8 +28,21 @@
   <button id="quit" aria-label="พัก">II</button>
 </div>
 
+<main id="title" class="page" hidden>
+  <h1 class="sr">Pawchestra พอว์เคสตรา วงดนตรีหมา แมว หมู</h1>
+  <div class="start"><button id="start" class="big">เริ่มเกม</button><button id="toTale" class="big quiet">เนื้อเรื่อง</button></div>
+</main>
+
+<main id="tale" class="page" hidden>
+  <button id="taleSkip" class="plain">ข้าม</button>
+  <section id="taleBox">
+    <p id="taleSay" role="status"></p><p id="taleJoke" role="status"></p>
+    <div class="turn"><button id="taleBack" class="plain">ย้อน</button><span id="taleDots" aria-hidden="true"></span><button id="taleNext" class="big">ต่อไป</button></div>
+  </section>
+</main>
+
 <main id="menu" class="page">
-  <header class="top"><h1>Pawchestra</h1><span id="total" class="total"></span><button id="toHow" class="plain howto">วิธีเล่น</button><button id="toHats" class="plain">หมวก</button><button id="toOptions" class="plain">ตั้งค่า</button></header>
+  <header class="top"><h1><button id="toTitle" aria-label="Pawchestra กลับหน้าแรก">Pawchestra</button></h1><span id="total" class="total"></span><button id="toHow" class="plain howto">วิธีเล่น</button><button id="toHats" class="plain">หมวก</button><button id="toOptions" class="plain">ตั้งค่า</button></header>
   <section id="panel" class="panel">
     <nav class="worlds"><button id="prevWorld" class="plain" aria-label="เมืองก่อนหน้า">‹</button><div><h2 id="worldName"></h2><p id="worldSay"></p></div><button id="nextWorld" class="plain" aria-label="เมืองถัดไป">›</button></nav>
     <div id="dots" class="dots"></div>
@@ -126,26 +139,28 @@
 </main>
 
 <pre id="debug" hidden></pre>
-<script src="rules.js?v=6"></script>
-<script src="chart.js?v=6"></script>
-<script src="songs.js?v=6"></script>
-<script src="orch.js?v=6"></script>
-<script src="moves.js?v=6"></script>
-<script src="trip.js?v=6"></script>
-<script src="fx.js?v=6"></script>
-<script src="sync.js?v=6"></script>
-<script src="sound.js?v=6"></script>
-<script src="band.js?v=6"></script>
-<script src="game.js?v=6"></script>
-<script src="way.js?v=6"></script>
-<script src="guests.js?v=6"></script>
-<script src="plates.js?v=6"></script>
-<script src="world.js?v=6"></script>
-<script src="stage.js?v=6"></script>
-<script src="lessons.js?v=6"></script>
-<script src="board.js?v=6"></script>
-<script src="import.js?v=6"></script>
-<script src="menu.js?v=6"></script>
-<script src="midi.js?v=6"></script>
+<script src="rules.js?v=7"></script>
+<script src="chart.js?v=7"></script>
+<script src="songs.js?v=7"></script>
+<script src="orch.js?v=7"></script>
+<script src="moves.js?v=7"></script>
+<script src="trip.js?v=7"></script>
+<script src="fx.js?v=7"></script>
+<script src="sync.js?v=7"></script>
+<script src="sound.js?v=7"></script>
+<script src="band.js?v=7"></script>
+<script src="game.js?v=7"></script>
+<script src="way.js?v=7"></script>
+<script src="guests.js?v=7"></script>
+<script src="plates.js?v=7"></script>
+<script src="world.js?v=7"></script>
+<script src="stage.js?v=7"></script>
+<script src="lessons.js?v=7"></script>
+<script src="board.js?v=7"></script>
+<script src="import.js?v=7"></script>
+<script src="title.js?v=7"></script>
+<script src="tale.js?v=7"></script>
+<script src="menu.js?v=7"></script>
+<script src="midi.js?v=7"></script>
 </body>
 </html>

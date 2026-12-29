@@ -20,7 +20,7 @@ const fake = () => { const input = { name: 'Test Piano', state: 'connected', onm
     page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && !/favicon|404/.test(m.text()) && errors.push(m.text()));
     try {
       if (piano) await page.addInitScript(fake); await page.addInitScript(st => { if (!localStorage.length) for (const k in st) localStorage.setItem('pawchestra-2-' + k, JSON.stringify(st[k])); }, store);
-      await page.goto(url); await page.waitForFunction(() => window.PAW && !document.querySelector('#go').disabled); await f(page, sel => touch ? page.tap(sel) : page.click(sel), s => OUT && page.screenshot({ path: `${OUT}/${name}-${size}-${s}.jpg`, type: 'jpeg', quality: 80 }));
+      await page.goto(url + '#songs'); await page.waitForFunction(() => window.PAW && !document.querySelector('#go').disabled); await f(page, sel => touch ? page.tap(sel) : page.click(sel), s => OUT && page.screenshot({ path: `${OUT}/${name}-${size}-${s}.jpg`, type: 'jpeg', quality: 80 }));
       assert.deepEqual(errors, []); console.log('ok     ' + name, size);
     } catch (e) { bad++; console.log('FAILED ' + name, size, e.message, (e.stack.match(/lesson_test.js:\d+:\d+/) || [])[0], errors); await page.screenshot({ path: `${OUT || '/tmp'}/${name}-failed.jpg`, type: 'jpeg' }); }
     await page.close();

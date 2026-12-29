@@ -11,7 +11,8 @@ Keys `D` `F` `J` `K`, touch, or a piano on a MIDI cable. `Esc` pauses, `Space` s
 - The pig chews slowly: tap and hold.
 - Call and answer: while the cat naps, a guest musician plays the melody: a frog (drums), a duck (flute), an owl (violin) or a bear (tuba). Who comes first depends on the place. The golden bars after it are the answer, most of them in the rhythm that was just heard. Every right tap lights a lamp; with all lamps lit the guest joins the orchestra to the end, plays along, and makes every note worth one time more. If not, it leaves and asks again at the next nap. When all four are in, the whole band asks and wants every note.
 - A tap that no note was waiting for costs 50 points and one lamp, so tapping everything does not pay.
-- How to play (button on the first page): nine short lessons, one for each way to play. Two hands show it on the real lanes, then the player tries the same notes. The four basic ones open by themselves before the very first song, and the lesson for a new trick before the first song that has it; one button skips them.
+- The first page: the dog, the cat and the pig look over the edge of the stage and follow the finger with their eyes; a pat on the nose gets an answer, and every 26 seconds the cat has to sneeze. The story is six small scenes. Somebody new sees it once, on the way to the songs; after that it has its own button.
+- How to play (button on the page with the songs): nine short lessons, one for each way to play. Two hands show it on the real lanes, then the player tries the same notes. The four basic ones open by themselves before the very first song, and the lesson for a new trick before the first song that has it; one button skips them.
 - Whoever skips them learns while playing: the first note of the dog, the cat and the pig waits on the line until it is tapped.
 - The four guests are seen to play what is heard: the frog strikes with the drums, the duck plays the melody, the owl's bow goes with the beat, the bear blows the notes of the tuba. They cheer with the dog, the cat and the pig, and the one who waits for an answer hopes along: a hop for every right tap, a fright for a wrong one.
 - Guests with tricks: ducks cross the road (drum on the middle lanes), a frog rides a fish to the lily pad in the other lane, an owl puts out the light half way.
@@ -32,6 +33,7 @@ Keys `D` `F` `J` `K`, touch, or a piano on a MIDI cable. `Esc` pauses, `Space` s
 | `game.js`, `stage.js`, `guests.js`, `world.js`, `way.js`, `board.js`, `fx.js` | The round and all pictures |
 | `plates.js` | How large the painted places are and where their lamps are. Written by `art/cut.py`, not by hand |
 | `lessons.js` | How to play: the nine lessons, on the real rules and pictures |
+| `title.js`, `tale.js` | The first page with the three big faces, and the story. All drawn in code, no picture files of their own |
 | `sync.js` | Learns a player's steady offset |
 | `midi.js` | A piano as the four lanes |
 | `menu.js`, `import.js` | Everything outside a round, songs from files |
@@ -49,11 +51,12 @@ The raw paintings (23 MB) are on the branch `sprite-forge-raw`, not here.
 
 ## Run and test
 
-No build step. When a script or the style changes, raise `?v=` in `index.html`, so nobody plays with a half-old copy. `python3 -m http.server`, then open http://localhost:8000.
+No build step. When a script or the style changes, raise `?v=` in `index.html`, so nobody plays with a half-old copy. `python3 -m http.server`, then open http://localhost:8000 (http://localhost:8000/#songs skips the first page).
 
 - `node --test tests/{rules,moves,trip,fx,sync,songs,import,midi,plates}_test.js`: the rules, every song on every difficulty, files from outside. About a second.
 - `node tests/play_test.js [folder for pictures, or -] [1/3 | song,song]`: a pretend player plays all eighteen songs in a browser on six screens (needs Playwright). Without a part it takes about five minutes.
 - `node tests/lesson_test.js [folder for pictures, or -] [part of a name]`: the lessons, played by the hands and by a pretend player, and a pretend piano. About a minute.
+- `node tests/title_test.js [folder for pictures, or -]`: the first page and the story on six screens. About two minutes.
 - `node tests/keys_test.js`: several keys at once, through the browser's real keyboard input. About a minute.
 - `node tests/mix_test.js`: renders every song and measures that nothing clips and the orchestra does not cover the player's own notes. About a minute.
 

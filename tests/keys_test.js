@@ -13,7 +13,7 @@ const RUNS = [{ song: 'tell', apart: 0 }, { song: 'turca', apart: 25, along: tru
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.on('pageerror', e => errors.push(e.message));
     try {
       await page.addInitScript(fresh => { localStorage.setItem('pawchestra-2-cfg', '{"all":true}'); localStorage.setItem('pawchestra-2-taught', fresh ? '[]' : '["dog","cat","pig","fetch"]'); }, !!how.fresh);
-      await page.goto(url); await page.waitForFunction(() => document.querySelector('.song:not(:disabled)'));
+      await page.goto(url + '#songs'); await page.waitForFunction(() => document.querySelector('.song:not(:disabled)'));
       /* a new player's first note is made part of a chord of two animals */
       await page.evaluate(({ song, fresh }) => { PAW.setSong(song, 2); if (fresh) { const n = PAW.chart.notes, by = n.findIndex(a => !a.grey && a.lane === 0 && n.some(b => b !== a && !b.grey && b.at === a.at)), at = n[by].at; for (const x of n) if (!x.grey && x.at < at) x.at = -9e9; const keep = n.filter(x => x.at > -1e9); keep.forEach((x, i) => { x.id = i; }); PAW.chart.notes.splice(0, n.length, ...keep); } return startRound(); }, how);
       const cdp = await page.context().newCDPSession(page), send = (type, l) => cdp.send('Input.dispatchKeyEvent', { type, code: CODE[l], key: 'dfjk'[l], windowsVirtualKeyCode: [68, 70, 74, 75][l] }), nap = ms => new Promise(r => setTimeout(r, ms));
