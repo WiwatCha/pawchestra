@@ -17,7 +17,8 @@ Keys `D` `F` `J` `K`, touch, or a piano on a MIDI cable. `Esc` pauses, `Space` s
 - Guests with tricks: ducks cross the road (drum on the middle lanes), a frog rides a fish to the lily pad in the other lane, an owl puts out the light half way.
 - Several keys at once count one by one, each in its own lane.
 - The game learns by itself how steadily early or late you tap, within limits, and the timing page sets it by hand.
-- Three difficulties, stars, hats, a song of the day, a timing page, a picture to share.
+- One star for getting home (8 of 10 notes) or for having all four guests in the band, two and three for good timing.
+- Three difficulties, hats, a song of the day, a timing page, a picture to share.
 - MIDI piano (in the settings): the keyboard is cut in four parts, from left to right the dog, the cat, the cat and the pig, and any key in a part counts. The range can be set for a small keyboard. Chrome and Edge only; Safari has no Web MIDI.
 - Your own songs: open a `.lyrichord` file or a MIDI file. It stays in the browser and is sent nowhere.
 

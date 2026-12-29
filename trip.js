@@ -4,6 +4,7 @@
 const TRIP = {
   PASS: 0.8,                               // this share of right taps brings the band home
   BACK: { hole: 0.08, peel: 0.08, ufo: 0.16 },   // share of the road
+  BAND: 4,                                 // with all four guests in the band there is always a star
   MOST: 0.32, REGAIN: 0.02                 // never further behind than this; each right tap wins some back
 };
 function createTrip(beatUs) {
@@ -27,9 +28,9 @@ function createTrip(beatUs) {
     home: () => reach() === 1
   };
 }
-/* points out of 100 for timing, a wrong tap counts like a missed note; one star is getting home. The crown: not a single slip */
+/* points out of 100 for timing, a wrong tap counts like a missed note; one star is getting home, or having all four guests in the band. The crown: not a single slip */
 function starsOf(trip, r) {
-  const wrong = Math.max(0, trip.state.slips - (r.notes - r.hit)), pct = (100 * r.perfect + 80 * r.great + 50 * r.fair) / (r.notes + wrong), home = trip.home(), stars = !home ? 0 : pct >= 90 ? 3 : pct >= 80 ? 2 : 1;
+  const wrong = Math.max(0, trip.state.slips - (r.notes - r.hit)), pct = (100 * r.perfect + 80 * r.great + 50 * r.fair) / (r.notes + wrong), home = trip.home(), stars = !home ? +(r.level >= TRIP.BAND) : pct >= 90 ? 3 : pct >= 80 ? 2 : 1;
   return { pct, home, stars, crown: stars === 3 && trip.state.slips === 0, wrong };
 }
 if (typeof module !== 'undefined') module.exports = { TRIP, createTrip, starsOf };

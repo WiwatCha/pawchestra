@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { TRIP, createTrip } = require('../trip.js'), B = 625000;
+const { TRIP, createTrip, starsOf } = require('../trip.js'), B = 625000;
 const run = list => { const t = createTrip(B); list.forEach((ok, i) => ok ? t.right() : t.slip('miss', i % 4, i * B * 2)); return t; };
 test('playing well stays under the star and gets home', () => { const t = run(Array(72).fill(1)); for (const p of [0, 0.3, 1]) assert.equal(t.at(p), p); assert.ok(t.home()); });
 test('home exactly from 80% right taps', () => {
@@ -21,4 +21,10 @@ test('a missed note and the late tap meant for it are one slip', () => {
 test('right taps win the road back, and nobody walks past the start or the star', () => {
   const t = createTrip(B); for (let i = 0; i < 50; i++) t.right(); t.slip('miss', 0, 0); const a = t.at(0.6); for (let i = 0; i < 4; i++) t.right(); assert.ok(t.at(0.6) > a); assert.ok(Math.abs(t.at(0.6) - 0.6) < 1e-9);
   const bad = run(Array(40).fill(0)); assert.equal(bad.at(0), 0); for (let p = 0; p <= 1; p += 0.1) assert.ok(bad.at(p) >= 0 && bad.at(p) <= p);
+});
+test('all four guests in the band: always a star, but only one until the band gets home', () => {
+  assert.equal(TRIP.BAND, require('../rules.js').RULES.GUESTS);
+  const far = run([...Array(60).fill(0), ...Array(40).fill(1)]), near = run(Array(100).fill(1)), of = (t, level, perfect) => starsOf(t, { notes: 100, hit: perfect, perfect, great: 0, fair: 0, level });
+  assert.equal(of(far, 4, 40).stars, 1); assert.equal(of(far, 4, 40).home, false); assert.equal(of(far, 4, 40).crown, false); assert.equal(of(far, 3, 40).stars, 0);
+  assert.equal(of(near, 0, 100).stars, 3); assert.equal(of(near, 4, 100).crown, true);
 });

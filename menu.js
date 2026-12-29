@@ -158,7 +158,7 @@ function tuneDraw(W, foot, z) {
 function finish() {
   R.over = true; Sound.stop(0.2);
   const x = R.round.result(), v = starsOf(R.trip, x), before = starTotal(), key = song.id + ':' + diff, old = today ? null : bests[key], record = !old || x.score > old.score;
-  if (today) { if (v.home && daily.last !== today.day) { const y = new Date(); y.setDate(y.getDate() - 1); daily = { got: daily.got + 1, last: today.day, streak: daily.last === dailyOf(y).day ? daily.streak + 1 : 1 }; store.set('daily', daily); } }
+  if (today) { if (v.stars && daily.last !== today.day) { const y = new Date(); y.setDate(y.getDate() - 1); daily = { got: daily.got + 1, last: today.day, streak: daily.last === dailyOf(y).day ? daily.streak + 1 : 1 }; store.set('daily', daily); } }
   else { bests[key] = { score: Math.max(x.score, old ? old.score : 0), stars: Math.max(v.stars, old ? old.stars : 0), crown: v.crown || !!(old && old.crown) }; store.set('bests', bests); }
   page('end'); endedAt = performance.now();
   const title = v.crown ? 'ไม่พลาดเลย!' : v.stars === 3 ? 'สุดยอดวงดนตรี!' : v.home ? 'ถึงบ้านแล้ว!' : x.level === RULES.GUESTS ? 'ครบวงแล้ว!' : R.trip.reach() > 0.7 ? 'อีกนิดเดียว!' : 'ลองอีกทีนะ';
