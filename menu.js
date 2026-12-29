@@ -105,10 +105,10 @@ function drawMenuScene() {
   glowing += ((!tune && !isOpen(world) ? 0 : live ? 1 : 0.6) - glowing) * Math.min(1, (t - thenT) * 2.5); thenT = t; V.menu = true; V.sh = H; V.lamps = tune ? V.H * 0.24 : side ? V.H * 0.13 : 74;
   g.fillStyle = '#150a22'; g.fillRect(0, 0, V.W, V.H); drawPlace(look, glowing, 0, t, beat);
   if (!pets.complete || !pets.naturalWidth) return;
-  const fit = v => Math.max(1, Math.floor(v * d) / d), hop = id => { const u = (performance.now() - (pats[id] || -1e9)) / 420; return u < 1 && !calm.matches ? Math.sin(Math.PI * u) : 0; }; spots = [];
-  if (tune) { const z = fit(Math.min(W / 90, H / 130)), foot = H * (H < 520 ? 0.5 : 0.62); g.drawImage(riserPic(1), W / 2 - 23 * z, foot - 3 * z, 46 * z, 12 * z); drawGuest(0, W / 2, foot, z, beat, 1); return tuneDraw(W, foot, z); }
+  const fit = v => Math.max(1, Math.floor(v * d) / d), patted = id => (performance.now() - (pats[id] || -1e9)) / 500, hop = id => { const u = (performance.now() - (pats[id] || -1e9)) / 420; return u < 1 && !calm.matches ? Math.sin(Math.PI * u) : 0; }; spots = [];
+  if (tune) { const z = fit(Math.min(W / 90, H / 130)), foot = H * (H < 520 ? 0.5 : 0.62); g.drawImage(riserPic(1), W / 2 - 23 * z, foot - 3 * z, 46 * z, 12 * z); drawGuest(0, W / 2, foot, z, beat, 1, { note: noteAt([0, 1, 2].map(k => ({ at: Math.floor(beat) - 1 + k })), beat, 1) }); return tuneDraw(W, foot, z); }
   const z = fit(Math.min(W / 185, H * 0.74 / 97)), foot = H * 0.965, cx = W / 2, back = foot - 39 * z, gap = Math.min(46 * z, W / 4.15);
-  for (let i = 0; i < 4; i++) { const id = CAST[i].id, x = cx + (i - 1.5) * gap, y = back + (i % 3 ? -5 * z : 0); g.drawImage(riserPic(live ? 1 : 0), x - 23 * z, y - 3 * z, 46 * z, 12 * z); drawGuest(i, x, y - hop(id) * 10 * z, z, live ? beat : 0, 1); spots.push({ id, x, y, w: 20 * z, h: 44 * z }); }
+  for (let i = 0; i < 4; i++) { const id = CAST[i].id, x = cx + (i - 1.5) * gap, y = back + (i % 3 ? -5 * z : 0); g.drawImage(riserPic(live ? 1 : 0), x - 23 * z, y - 3 * z, 46 * z, 12 * z); drawGuest(i, x, y, z, live ? beat : beat + i * 1.7, 1, { act: patted(id) < 1.1 ? 'cheer' : live ? 'play' : 'watch', note: P ? noteAt(playedBy(i, P.chart), (Sound.now() - P.t0) * 1e6, P.chart.beatUs) : undefined, jump: { t: patted(id), big: 1, spin: id !== 'owl' } }); spots.push({ id, x, y, w: 20 * z, h: 44 * z }); }
   for (let k = 0; k < 3; k++) {
     const x = cx + (k - 1) * gap * 1.2, p = calm.matches ? STILL : poseOf(k, beat, null, 60), q = z * 1.25, step = live ? ((Math.floor(beat / 2 * 8 + k * 3) % 8) + 8) % 8 : 0;
     g.globalAlpha = 0.3; g.fillStyle = '#12081c'; g.beginPath(); g.ellipse(x, foot, 14 * q, 3 * q, 0, 0, 7); g.fill(); g.globalAlpha = 1;

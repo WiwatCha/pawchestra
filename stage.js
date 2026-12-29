@@ -50,29 +50,38 @@ function drawPet(p, row, col, x, y, z, hat = worn[row > 7 ? row - 8 : row > 5 ? 
 /* ---------- the guests ---------- */
 const shadowPic = id => { const key = 'shadow-' + id; if (bigPix.has(key)) return bigPix.get(key); const a = guestPic(id, 0), c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const p = c.getContext('2d'); p.drawImage(a, 0, 0); p.globalCompositeOperation = 'source-in'; const l = p.createLinearGradient(0, 0, 0, 44); l.addColorStop(0, '#6a5a94'); l.addColorStop(1, '#2c2150'); p.fillStyle = l; p.fillRect(0, 0, 48, 44); bigPix.set(key, c); return c; };
 const riserPic = lit => pix('riser' + lit, 46, 12, r => { r('#2a1420', 0, 0, 46, 12); for (let y = 0; y < 4; y++) r(['#ffcf8a', '#d8925a', '#c17c48', '#a8683c'][y], 1, 1 + y, 44, 1); r('#5a2c34', 1, 5, 44, 6); for (let i = 0; i < 6; i++) { r(lit ? '#ffe27a' : '#7a4a48', 4 + i * 7, 7, 3, 2); if (lit) r('#fff8d8', 4 + i * 7, 7, 1, 1); } });
-/* how a guest moves while it plays: which picture, how high, how flat */
-function playing(id, beat) {
-  if (calm.matches) return { f: 0, up: 0, flat: 0, tilt: 0 };
-  const b = ((beat % 4) + 4) % 4, half = Math.floor(b * 2) % 2, q = b % 1;
-  if (id === 'frog') return { f: half, up: Math.abs(Math.sin(b * Math.PI)) * 2, flat: 0.05 * Math.cos(b * Math.PI * 2), tilt: 0 };
-  if (id === 'duck') return { f: b % 2 < 1 ? 0 : 1, up: 0, flat: 0.03 * Math.cos(b * Math.PI * 2), tilt: Math.sin(b * Math.PI / 2) * 0.09 };
-  if (id === 'owl') return { f: Math.floor(b) % 2, up: 0, flat: 0.03 * Math.cos(b * Math.PI * 2), tilt: Math.sin(b * Math.PI) * 0.05 };
-  return { f: q < 0.45 ? 1 : 0, up: 0, flat: 0.08 * Math.max(0, 1 - q * 3), tilt: Math.sin(b * Math.PI / 2) * 0.04 };
+/* what guest i plays in this song, worked out once for every song */
+const PLAYED = new WeakMap(), playedBy = (i, c = chart) => { if (!PLAYED.has(c)) PLAYED.set(c, strokesOf(c)); return PLAYED.get(c)[i]; };
+/* how: { act, note } what it does, jump: { t: beats since, big, spin }, room: how high it may go, in dots */
+function danceOf(id, beat, { act = 'play', note, jump, room = 62 } = {}) {
+  return calm.matches ? { pose: {}, ...STILL } : { pose: guestAct(id, beat, act, note), ...dance(MOVES.guests[id], beat, jump, room) };
 }
-/* i: which guest · foot: where it stands · z: dots · on: 0 silhouette to 1 there · hop: 0 to 1, the jump when it arrives or plays a note */
-function drawGuest(i, x, foot, z, beat, on, hop = 1, high = 16) {
-  const id = CAST[i].id, m = on > 0 ? playing(id, beat) : { f: 0, up: 0, flat: 0, tilt: 0 }, w = 48 * z, h = 44 * z, snap = v => Math.round(v * V.d) / V.d, up = (m.up + (hop < 1 && !calm.matches ? Math.sin(Math.PI * hop) * high : 0)) * z;
-  g.save(); g.translate(snap(x), snap(foot - up)); g.rotate(m.tilt); g.scale(1 + m.flat, 1 - m.flat);
-  if (on < 1) { g.globalAlpha = 0.75 * (1 - on); g.drawImage(shadowPic(id), -w / 2, -h, w, h); }
-  if (on > 0) { g.globalAlpha = on; g.drawImage(guestPic(id, m.f), -w / 2, -h, w, h); }
+/* i: which guest · foot: where it stands · z: dots · on: 0 silhouette to 1 there */
+function drawGuest(i, x, foot, z, beat, on, how) {
+  const id = CAST[i].id, m = on > 0 ? danceOf(id, beat, how) : calm.matches ? STILL : { ...STILL, squash: Math.sin(beat * Math.PI / 2 + i) * 0.018 }, snap = v => Math.round(v * V.d) / V.d;   // who is not there yet only breathes
+  g.save(); g.translate(snap(x), snap(foot - m.y * z)); g.rotate(m.tilt); g.scale(m.spin * (1 + m.squash), 1 - m.squash);
+  if (on < 1) { g.globalAlpha = 0.75 * (1 - on); g.drawImage(shadowPic(id), -24 * z, -44 * z, 48 * z, 44 * z); }
+  if (on > 0) { g.globalAlpha = on; putGuest(g, posePic(id, m.pose), 0, 0, z); }
   g.globalAlpha = 1; g.restore();
 }
+/* A guest leaps, from wherever it is. glad: with its arms up and once around, only the owl turns nothing but its head; that is seen to its end */
+function hopGuest(i, at, big, glad = false) {
+  const h = R.hops[i], since = h ? (at - h.at) / BEAT : 99; if (h && h.glad && since < MOVES.JUMP) return;
+  R.hops[i] = { at, big, glad, spin: glad && CAST[i].id !== 'owl', from: dance(MOVES.guests[CAST[i].id], chart.beat(at), h && { ...h, t: since }, 62).y };
+}
+/* everybody who is in the band cheers, one after the other from left to right */
+function bandCheers(now, big = 1) { let n = 0; for (const i of V.wide ? [2, 0, 1, 3] : [0, 1, 2, 3]) if (R.on[i]) hopGuest(i, now + n++ * BEAT * 0.15, big, true); }
+const askedIn = bar => chart.asked.filter(n => n.bar === bar);
+/* a hop on every note that is asked: down again when the next one comes */
+const hopOn = (note, big) => ({ t: note.since * Math.max(1, MOVES.JUMP / Math.max(0.1, note.since + note.until)), big: big * Math.min(1, (note.since + note.until) / MOVES.JUMP) });
 /* what the stage is doing for guest i at this moment */
 function guestNow(i, now, S) {
-  const on = R.on[i], c = R.round.asking(), here = !on && c && castAt(c.who) === i && c.state === 'answering';   // it asked, and now it listens from its place
-  if (here) return { on: smooth((now - c.from) / 260000), lit: 0, hop: clamp01((now - c.from) / 420000), fresh: 0, calm: true };
-  const u = on ? 1 : R.done && castAt(R.done.call.who) === i && R.done.call.state === 'left' ? 1 - smooth((now - R.done.at) / 420000) : 0;
-  return { on: u, lit: on ? 1 : 0, hop: on ? clamp01((now - R.joined[i]) / 480000) : 1, fresh: on ? Math.max(0, 1 - (now - R.joined[i]) / 900000) : 0, calm: !on };
+  const on = R.on[i], c = R.round.asking(), here = !on && c && castAt(c.who) === i && c.state === 'answering', h = R.hops[i], t = h ? (now - h.at) / BEAT : 99;   // here: it asked, and now it listens from its place
+  if (here) {   // every right tap makes it hop with hope, a slip gives it a fright
+    return { on: smooth((now - c.from) / 260000), lit: 0, fresh: 0, how: { act: R.lampBy < 0 && now - R.lamp < BEAT ? 'fear' : 'watch', jump: h && { ...h, t } } };
+  }
+  const u = on ? 1 : R.done && castAt(R.done.call.who) === i && R.done.call.state === 'left' ? 1 - smooth((now - R.done.at) / 420000) : 0, glad = h && h.glad && t >= 0 && t < 1.1 || now > chart.endUs, all = c && c.who > 3 && now < c.from;
+  return { on: u, lit: on ? 1 : 0, fresh: on ? Math.max(0, 1 - (now - R.joined[i]) / 900000) : 0, how: { act: glad ? 'cheer' : on ? 'play' : 'watch', note: noteAt(all ? askedIn(c.bar) : playedBy(i), now, BEAT), jump: h && { ...h, t } } };
 }
 /* beside the lanes: two on each side, on risers */
 const SEATS = [[-1, 0.7], [1, 0.3], [-1, 0.27], [1, 0.73]];
@@ -84,7 +93,7 @@ function drawStage(now, S) {
     if (back) { g.fillStyle = '#2a1420'; g.fillRect(x - 21 * z, y + 8 * z, 42 * z, 12 * z); }
     g.drawImage(riserPic(a.lit), x - 23 * z, y - 3 * z, 46 * z, 12 * z);
     if (a.lit) { g.globalAlpha = 0.5 + 0.5 * a.fresh; g.drawImage(glow(COLOR[0]), x - 38 * z, y - 52 * z, 76 * z, 62 * z); g.globalAlpha = 1; }
-    drawGuest(i, x, y, z, a.calm ? 0 : beat, a.on, a.hop);
+    drawGuest(i, x, y, z, beat, a.on, a.how);
     if (a.fresh > 0 && !calm.matches) for (let j = 0; j < 12; j++) { const e = 1 - a.fresh ** 2, an = j / 12 * 6.283; pixelStar(x + Math.cos(an) * 30 * z * e, y - 24 * z + Math.sin(an) * 24 * z * e, a.fresh > 0.5 ? 2 : 1, Math.max(2, z), j % 2 ? FX.GOLD : INK); }
   });
 }
@@ -92,7 +101,7 @@ function drawStage(now, S) {
 function drawFaces(now, S) {
   const z = V.face, beat = chart.beat(now), foot = V.top - 1;
   g.fillStyle = '#0b0614'; g.globalAlpha = 0.45; g.fillRect(0, 0, V.W, V.top); g.globalAlpha = 1;
-  for (let i = 0; i < 4; i++) { const a = guestNow(i, now, S), x = mid(i); if (a.lit) { g.globalAlpha = 0.4 + 0.6 * a.fresh; g.drawImage(glow(COLOR[0]), x - 32 * z, foot - 44 * z, 64 * z, 48 * z); g.globalAlpha = 1; } drawGuest(i, x, foot, z, a.calm ? 0 : beat, a.on, a.hop, 5); }   // a low jump: the score is right above
+  for (let i = 0; i < 4; i++) { const a = guestNow(i, now, S), x = mid(i); if (a.lit) { g.globalAlpha = 0.4 + 0.6 * a.fresh; g.drawImage(glow(COLOR[0]), x - 32 * z, foot - 44 * z, 64 * z, 48 * z); g.globalAlpha = 1; } drawGuest(i, x, foot, z, beat, a.on, { ...a.how, room: 50 }); }   // a low jump: the score is right above
   const l = g.createLinearGradient(0, 0, V.W, 0); l.addColorStop(0, '#a8683c'); l.addColorStop(0.5, '#ffcf8a'); l.addColorStop(1, '#a8683c'); g.fillStyle = l; g.fillRect(0, V.top - 2, V.W, 3);
 }
 /* the edges of the lanes glow more with every guest, and breathe with the beat */
@@ -147,7 +156,7 @@ function drawWait() {
 /* what the rules say about guests and ducks. true: it was one of these */
 function stageEvent(e, now) {
   if (e.type === 'level') {
-    const k = e.level - 1, i = castAt(k), full = e.level === 4; R.on[i] = true; R.joined[i] = now; R.done = { call: e.call, at: now };
+    const k = e.level - 1, i = castAt(k), full = e.level === 4; R.on[i] = true; R.joined[i] = now; hopGuest(i, now, 1.2, true); bandCheers(now, 0.8); R.done = { call: e.call, at: now };
     if (chart.clip) Sound.opened(e.level);
     R.most = e.level; R.fullAt = e.level === 4 ? Math.ceil(chart.beat(now)) : null;
     tell(full ? CAST[i].last : CAST[i].join, i, full ? 4 : 3); Sound.asBand(() => { bandJoin(i, full, chart, now, Sound.now() + 0.02); Sound.sample('crowd', ['clapfew', 'clapfew', 'clapmany', 'cheer1'][k], Sound.now() + 0.05, [0.14, 0.17, 0.17, 0.2][k]); });
@@ -198,7 +207,7 @@ function drawCrossing(x, now) {
   /* mother goes first; the ones still to cross wait behind her */
   const z = Math.max(1, Math.round(Math.min(V.lane * 0.4 / 18, 4) * V.d) / V.d), beat = chart.beat(now), rest = Math.max(0, x.need - x.count), cx = V.x + V.w / 2, base = Math.min(foot, V.line) - 6;
   g.save(); g.beginPath(); g.rect(left, V.top, w, V.line - V.top); g.clip();
-  const m = guestPic('duck', Math.floor(beat * 2) % 2 ? 1 : 0), mz = z * 1.15, step = calm.matches ? 0 : Math.abs(Math.sin(beat * Math.PI * 2)) * 3 * z; g.drawImage(m, cx - m.width * mz / 2, base - m.height * mz - step, m.width * mz, m.height * mz);
+  const step = calm.matches ? 0 : Math.abs(Math.sin(beat * Math.PI * 2)) * 3 * z; putGuest(g, posePic('duck', calm.matches ? {} : guestAct('duck', beat * 2, 'walk')), cx, base - step, z * 1.15);
   for (let i = 0; i < Math.min(rest, 9); i++) { const p = ducklingPic((Math.floor(beat * 4) + i) % 2 ? 1 : 0), col = i % 3, row = Math.floor(i / 3), bx = cx + (col - 1) * 20 * z + (row % 2 ? 6 * z : 0), by = base - (52 + row * 16) * z - (calm.matches ? 0 : Math.abs(Math.sin((beat + i * 0.2) * Math.PI)) * 3 * z); g.drawImage(p, bx - 9 * z, by - 17 * z, 18 * z, 17 * z); }
   g.restore();
 }

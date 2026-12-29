@@ -13,6 +13,7 @@ Keys `D` `F` `J` `K`, touch, or a piano on a MIDI cable. `Esc` pauses, `Space` s
 - A tap that no note was waiting for costs 50 points and one lamp, so tapping everything does not pay.
 - How to play (button on the first page): nine short lessons, one for each way to play. Two hands show it on the real lanes, then the player tries the same notes. The four basic ones open by themselves before the very first song, and the lesson for a new trick before the first song that has it; one button skips them.
 - Whoever skips them learns while playing: the first note of the dog, the cat and the pig waits on the line until it is tapped.
+- The four guests are seen to play what is heard: the frog strikes with the drums, the duck plays the melody, the owl's bow goes with the beat, the bear blows the notes of the tuba. They cheer with the dog, the cat and the pig, and the one who waits for an answer hopes along: a hop for every right tap, a fright for a wrong one.
 - Guests with tricks: ducks cross the road (drum on the middle lanes), a frog rides a fish to the lily pad in the other lane, an owl puts out the light half way.
 - Several keys at once count one by one, each in its own lane.
 - The game learns by itself how steadily early or late you tap, within limits, and the timing page sets it by hand.
@@ -32,7 +33,7 @@ Keys `D` `F` `J` `K`, touch, or a piano on a MIDI cable. `Esc` pauses, `Space` s
 | `sync.js` | Learns a player's steady offset |
 | `midi.js` | A piano as the four lanes |
 | `menu.js`, `import.js` | Everything outside a round, songs from files |
-| `moves.js`, `trip.js` | How the animals move, the way home |
+| `moves.js`, `trip.js` | How the animals and the guests move (every pose is worked out from the song, `guests.js` draws it), the way home |
 
 ## Run and test
 
