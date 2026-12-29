@@ -29,17 +29,28 @@ Keys `D` `F` `J` `K`, touch, or a piano on a MIDI cable. `Esc` pauses, `Space` s
 | `songs.js`, `chart.js` | The songs as text, where the guests ask, the places, and how a melody becomes notes for four lanes |
 | `band.js`, `sound.js`, `orch.js` | Who plays what in the orchestra, the sounds |
 | `game.js`, `stage.js`, `guests.js`, `world.js`, `way.js`, `board.js`, `fx.js` | The round and all pictures |
+| `plates.js` | How large the painted places are and where their lamps are. Written by `art/cut.py`, not by hand |
 | `lessons.js` | How to play: the nine lessons, on the real rules and pictures |
 | `sync.js` | Learns a player's steady offset |
 | `midi.js` | A piano as the four lanes |
 | `menu.js`, `import.js` | Everything outside a round, songs from files |
 | `moves.js`, `trip.js` | How the animals and the guests move (every pose is worked out from the song, `guests.js` draws it), the way home |
 
+## The painted places and poses
+
+The town of every place is a picture (`assets/place-*.png`), once with its lamps on and once at dusk. `world.js` draws the sky behind it and switches the lamps on one by one as the band gets better. To paint one again:
+
+1. `art/prompts/*.txt` are the orders, one for each picture. `python3 art/paint.py` gives them to the Codex command line tool.
+2. `python3 art/cut.py RAW FORGE` turns the paintings of the places into real pixels and finds the lamps. FORGE is a copy of [agent-sprite-forge](https://github.com/0x0funky/agent-sprite-forge) (MIT).
+3. `python3 art/poses.py POSES` does the same for the six poses, after `pixel_look.py master` of that project has read them.
+
+The raw paintings (23 MB) are on the branch `sprite-forge-raw`, not here.
+
 ## Run and test
 
 No build step. When a script or the style changes, raise `?v=` in `index.html`, so nobody plays with a half-old copy. `python3 -m http.server`, then open http://localhost:8000.
 
-- `node --test tests/{rules,moves,trip,fx,sync,songs,import,midi}_test.js`: the rules, every song on every difficulty, files from outside. About a second.
+- `node --test tests/{rules,moves,trip,fx,sync,songs,import,midi,plates}_test.js`: the rules, every song on every difficulty, files from outside. About a second.
 - `node tests/play_test.js [folder for pictures, or -] [1/3 | song,song]`: a pretend player plays all eighteen songs in a browser on six screens (needs Playwright). Without a part it takes about five minutes.
 - `node tests/lesson_test.js [folder for pictures, or -] [part of a name]`: the lessons, played by the hands and by a pretend player, and a pretend piano. About a minute.
 - `node tests/keys_test.js`: several keys at once, through the browser's real keyboard input. About a minute.
