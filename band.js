@@ -69,7 +69,7 @@ function bandParts(chart, look, { count = 0, lead = 0, tune = 0, who = bar => Ma
     }
     tones.forEach(iv => { const midi = 64 + (h.root + iv - 64 + 120) % 12; add(h.at - 80000, 4, t => guest('choir', midi, t, len, 0.1)); });
   }
-  for (const n of chart.soft) if (!n.asked) add(n.at, 0, t => S.note('key', n.tone, t, n.len / 1e6, n.tune ? 0.42 : 0.22));
+  for (const n of chart.soft) if (!n.asked) add(n.at, 0, t => S.note('key', n.tone, t, n.len / 1e6, n.low ? 0.13 : n.tune ? 0.42 : 0.22));
   if (tune) for (const n of chart.tune) add(n.at, 0, t => S.note('key', n.tone, t, n.len / 1e6, tune));
   for (let b = 0; b < chart.bars * N; b += 0.5) add(us(b), 0, t => S.hit('shaker', t, b % 1 ? 0.09 : 0.05));
 
@@ -88,6 +88,7 @@ function bandParts(chart, look, { count = 0, lead = 0, tune = 0, who = bar => Ma
   }
   /* 2 and 4: the melody again, higher and softer; the player's piano stays in front */
   for (const n of chart.tune) {
+    if (!tune && (chart.solos || []).some(o => n.at >= o.start - 1000 && n.at < o.to - 1000)) continue;   // while the player makes the tune, nobody else plays one
     const up = n.tone < 66 ? 12 : n.tone > 86 ? -12 : 0, long = Math.max(0.16, n.len / 1e6 * 0.92);
     add(n.at, 2, t => guest(C.lead, n.tone + up, t, long, COLOUR_AMP[C.lead]));
     if (n.len > 180000) add(n.at, 4, t => { guest('brass', n.tone + (n.tone > 74 ? -12 : 0), t, long, 0.13); guest('bell', n.tone + (n.tone < 72 ? 24 : 12), t, 0.6, 0.12); });

@@ -119,7 +119,7 @@ function taleGo(i) {
 function taleJoke() { if (TALE.joke) return; TALE.joke = true; const long = spell($('taleJoke'), SCENES[TALE.i].joke); if (performance.now() - TALE.t0 > TALE.said * 1000) scribble(long / 0.032, 0.032, TALE.i); if (SCENES[TALE.i].last) $('taleNext').textContent = 'ออกเดินทาง!'; }
 /* first the rest of the words, and only then the next scene */
 function taleNext() { if (!TALE) return; wake(); if (!TALE.joke) { taleJoke(); if (Sound.ctx) hush(); sfx('tap'); $('tale').classList.add('full'); return; } if (SCENES[TALE.i].last) sfx('start'); else sfx('page'); taleGo(TALE.i + 1); }
-function taleEnd() { TALE = null; store.set('story', true); if (Sound.ctx) { Sound.stop(0.1); hush(); } toSongs(); }
+function taleEnd() { TALE = null; store.set('story', true); if (Sound.ctx) { Sound.stop(0.1); hush(); } hasGame() || taught.length ? toSongs() : firstSong(); }
 function drawTale() {
   if (!TALE) return; const now = performance.now(), s = Math.max(0, (now - TALE.t0) / 1000), S = SCENES[TALE.i], { W, H, d } = V, box = $('taleBox').getBoundingClientRect(), sh = Math.round(Math.max(120, box.top)), place = typeof S.place === 'function' ? S.place(calm.matches ? 0 : s) : S.place;
   if (s > S.at && !TALE.joke) taleJoke();

@@ -12,7 +12,7 @@ const RUNS = [{ song: 'tell', apart: 0 }, { song: 'turca', apart: 25, along: tru
   await Promise.all(RUNS.map(async how => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.on('pageerror', e => errors.push(e.message));
     try {
-      await page.addInitScript(fresh => { localStorage.setItem('pawchestra-2-cfg', '{"all":true}'); localStorage.setItem('pawchestra-2-taught', fresh ? '[]' : '["dog","cat","pig","fetch"]'); }, !!how.fresh);
+      await page.addInitScript(fresh => { localStorage.setItem('pawchestra-2-cfg', '{"all":true}'); localStorage.setItem('pawchestra-2-taught', fresh ? '[]' : '["dog","cat","pig","fetch","solo"]'); }, !!how.fresh);
       await page.goto(url + '#songs'); await page.waitForFunction(() => document.querySelector('.song:not(:disabled)'));
       /* a new player's first note is made part of a chord of two animals */
       await page.evaluate(({ song, fresh }) => { PAW.setSong(song, 2); if (fresh) { const n = PAW.chart.notes, by = n.findIndex(a => !a.grey && a.lane === 0 && n.some(b => b !== a && !b.grey && b.at === a.at)), at = n[by].at; for (const x of n) if (!x.grey && x.at < at) x.at = -9e9; const keep = n.filter(x => x.at > -1e9); keep.forEach((x, i) => { x.id = i; }); PAW.chart.notes.splice(0, n.length, ...keep); } return startRound(); }, how);
@@ -31,6 +31,8 @@ const RUNS = [{ song: 'tell', apart: 0 }, { song: 'turca', apart: 25, along: tru
       await page.waitForFunction(() => PAW.R && PAW.R.locked); const [zero, notes] = await page.evaluate(() => [PAW.R.zeroMs + performance.timeOrigin, PAW.chart.notes.map(n => ({ lane: n.lane, at: n.at / 1000, len: n.len / 1000, grey: !!n.grey, dog: n.grey && PAW.chart.notes.some(d => !d.grey && d.lane === 0 && d.next === n.at) }))]);
       const acts = [], beat = new Map(); for (const n of notes) { if (n.grey && !(how.along && n.dog && notes.some(m => !m.grey && m.at === n.at))) continue; const i = beat.get(n.at) || 0; beat.set(n.at, i + 1); acts.push([n.at + i * how.apart, 'keyDown', n.lane], [n.at + i * how.apart + (n.len ? n.len + 20 : 80), 'keyUp', n.lane]); }
       for (const x of await page.evaluate(() => PAW.chart.rolls.map(x => [x.at / 1000, x.len / 1000, x.need]))) for (let k = 0; k < x[2]; k++) { const at = x[0] + x[1] * 0.9 * (k + 0.5) / x[2]; acts.push([at, 'keyDown', 1 + k % 2], [at + 40, 'keyUp', 1 + k % 2]); }
+      /* in a solo two keys go up together, and are caught together */
+      for (const at of await page.evaluate(() => PAW.chart.solos.flatMap(o => [0, 1, 2].flatMap(k => [0, 2 * PAW.chart.beats].map(b => PAW.chart.us(o.bar * PAW.chart.beats + k + b) / 1000))))) for (const l of [0, 3]) acts.push([at + (l ? how.apart : 0), 'keyDown', l], [at + (l ? how.apart : 0) + 80, 'keyUp', l]);
       acts.sort((a, b) => a[0] - b[0]); for (const [t, type, lane] of acts) { const w = zero + t - Date.now(); if (w > 1) await nap(w); await send(type, lane); }
       await page.waitForFunction(() => PAW.R.result, null, { timeout: 30000 }); const x = await page.evaluate(() => ({ ...PAW.R.result, chords: Object.values(PAW.R.round.state.notes.filter(n => !n.grey).reduce((m, n) => { (m[n.at] = m[n.at] || []).push(!!n.grade); return m; }, {})).filter(q => q.length > 1) }));
       console.log('ok   ', how.song, `hit ${x.hit}/${x.notes}, spot on ${x.perfect}, chords ${x.chords.length}, naps slept ${x.slept}/${x.naps}, noises ${x.wrong}`);

@@ -57,7 +57,7 @@ const SONGS = [
     chords: 'A5|A5|A5|A5|E5|E5|E5|E5|A5', form: [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 0, 1, 2, 3, 8], lift: [[8, 0], [16, 12]],
     notes: 'A3:.5 B3:.5 C:.5 D:.5 E:.5 C:.5 E|D#:.5 B3:.5 D# D:.5 Bb3:.5 D|A3:.5 B3:.5 C:.5 D:.5 E:.5 C:.5 E:.5 A:.5|G:.5 E:.5 C:.5 E:.5 G:2|E:.5 F#:.5 G#:.5 A:.5 B:.5 G#:.5 B|C5:.5 G#:.5 C5 B:.5 G#:.5 B|E:.5 F#:.5 G#:.5 A:.5 B:.5 G#:.5 B|C5:.5 G#:.5 C5 B:2|A3 -:1 A3 -:1' },
 
-  { id: 'birthday', world: 4, name: 'Happy Birthday', thai: 'สุขสันต์วันเกิด', by: 'Patty และ Mildred Hill ค.ศ. 1893', bpm: 112, beats: 3, groove: 'waltz', gap: [400], naps: [2, 7, 10, 13], ducks: [6, 16],
+  { id: 'birthday', world: 4, name: 'Happy Birthday', thai: 'สุขสันต์วันเกิด', by: 'Patty และ Mildred Hill ค.ศ. 1893', bpm: 112, beats: 3, groove: 'waltz', gap: [400], naps: [1, 5, 9, 13], ducks: [12, 16],
     chords: 'C|C|G|G|C|C|F|C2,G1|C|C|G|G|C|C|F|C2,G1|C',
     notes: '-:2 G:.75 G:.25|A G C5|B:2 G:.75 G:.25|A G D5|C5:2 G:.75 G:.25|G5 E5 C5|B A F5:.75 F5:.25|E5 C5 D5|C5:2 G:.75 G:.25|A G C5|B:2 G:.75 G:.25|A G D5|C5:2 G:.75 G:.25|G5 E5 C5|B A F5:.75 F5:.25|E5 C5 D5|C5:3' },
   { id: 'cancan', world: 4, name: 'Can-Can', thai: 'แคนแคน', by: 'Jacques Offenbach ค.ศ. 1858', bpm: [128, 164], beats: 4, groove: 'march', gap: [340], star: 200, naps: [1, 5, 9, 13, 17], ducks: [8, 16, 23], lift: [[8, 2], [16, 4]],
@@ -96,17 +96,18 @@ function clockFrom(at) {
 }
 
 /* reads the text of a song: melody [{ beat, bar, tone, beats }] and chords [{ beat, beats, root, kind }] */
+const canTurn = song => /^(C|F)/.test(song.chords || ''), SAD = { 4: 3, 9: 8, 11: 10 };   // a happy tune in minor: the third, the sixth and the seventh go down
 function readSong(song) {
-  const N = song.beats, bar = song.notes.split('|'), chord = song.chords.split('|'), form = song.form || bar.map((_, i) => i), tune = [], chords = [];
+  const N = song.beats, bar = song.notes.split('|'), chord = song.chords.split('|'), form = song.form || bar.map((_, i) => i), sadly = s => song.sad && SAD[s] ? SAD[s] : s, tune = [], chords = [];
   form.forEach((b, i) => {
     let at = i * N; const up = (song.key || 0) + (song.lift || []).reduce((s, [from, n]) => i >= from ? n : s, 0);
     for (const w of bar[b].trim().split(/ +/)) {
       const [, n, acc, o, len] = /^([A-G-])([#b]?)(\d?)(?::([\d.]+))?$/.exec(w), beats = +(len || 1);
-      if (n !== '-') tune.push({ beat: at, bar: i, tone: 12 * (+(o || 4) + 1) + semi(n, acc) + up, beats }); at += beats;
+      if (n !== '-') tune.push({ beat: at, bar: i, tone: 12 * (+(o || 4) + 1) + sadly(semi(n, acc)) + up, beats }); at += beats;
     }
     if (Math.abs(at - (i + 1) * N) > 1e-6) throw new Error(`${song.id} bar ${b} has ${at - i * N} beats`);
     const parts = chord[b].split(',').map(x => /^([A-G])([#b]?)([m5]?)(\d?)$/.exec(x)), sum = parts.reduce((s, x) => s + +(x[4] || 1), 0); let c = i * N;
-    for (const x of parts) { const beats = N * +(x[4] || 1) / sum; chords.push({ root: (semi(x[1], x[2]) + up + 120) % 12, kind: x[3], beat: c, beats }); c += beats; }
+    for (const x of parts) { const beats = N * +(x[4] || 1) / sum; const deg = semi(x[1], x[2]); chords.push({ root: (sadly(deg) + up + 120) % 12, kind: !song.sad ? x[3] : SAD[deg] ? '' : x[3] === '5' ? '5' : 'm', beat: c, beats }); c += beats; }
   });
   return { N, bars: form.length, tune, chords, clock: clockOf(song.bpm, N, form.length) };
 }
@@ -119,7 +120,7 @@ function arrange(x) {
   const { N, bars, clock } = x, us = clock.us, whole = b => Math.abs(b - Math.round(b)) < 1e-6, notes = [], soft = [], rolls = [];
   const chordAt = beat => x.chords.filter(h => h.beat <= beat + 1e-6).pop() || x.chords[0], root = beat => 36 + chordAt(beat).root;
   const lends = i => x.lend && i % 2 === 1;   // easy: few notes are left, so in every other bar the dog leaves the first one to the cat
-  const asleep = i => x.naps.includes(i), rolling = i => x.ducks.includes(i), span = (a, b) => us(a + b) - us(a);
+  const asleep = i => x.naps.includes(i), away = i => (x.solos || []).some(o => i >= o.bar && i < o.end), rolling = i => x.ducks.includes(i), span = (a, b) => us(a + b) - us(a);
   const play = t => soft.push({ at: us(t.beat), tone: t.tone, len: span(t.beat, t.beats), tune: true });
   /* too close together for one hand: the note on the beat stays, the game plays the other one */
   const taps = [];
@@ -144,6 +145,13 @@ function arrange(x) {
     let tone = Math.round(aim), d = 0; while (!up.includes(((tone % 12) + 12) % 12)) { d = d <= 0 ? 1 - d : -d; tone = Math.round(aim) + d; }
     notes.push({ bar: t.bar, beat: t.beat + 0.5, at: us(t.beat + 0.5), len: 0, tone, lane: 1, extra: true });
   });
+  /* two paws at once: about every third bar begins with the dog and the cat together */
+  if (x.pair) for (let i = 2, free = 0; i < bars - 1; i++) {
+    if (i < free || away(i)) continue;
+    const b = i * N, t = dog.get(b), near = taps.filter(t => !t.grey && t.beat > b - 0.9 && t.beat < b + 0.9 && Math.abs(t.beat - b) > 1e-6); if (!t || asleep(i) || rolling(i) || near.some(t => t.beats >= 2 || Math.abs(us(t.beat) - us(b)) < 250000) || notes.some(n => n.hold && n.at < us(b) && n.at + n.len > us(b) - 1000)) continue;
+    const h = chordAt(b), up = h.kind === '5' ? [0, 7] : [0, h.kind === 'm' ? 3 : 4, 7]; let tone = t + 3; while (!up.includes(((tone - h.root) % 12 + 12) % 12)) tone++;
+    notes.push({ bar: i, beat: b, at: us(b), len: 0, tone, lane: 1, extra: true }); free = i + 3;
+  }
   notes.sort((a, b) => a.at - b.at);
   /* the cat's two lanes: within a bar the higher notes are on the right; a note that repeats, or follows quickly, changes sides */
   for (let i = 0; i < bars; i++) {
@@ -163,9 +171,9 @@ function arrange(x) {
     if (x.double && !asleep(i) && i > 1) for (const k of N === 4 ? [0, 2] : [0]) { const b = i * N + k; if (!dog.has(b) && !held(b) && cat.some(n => Math.abs(n.beat - b) < 1e-6)) dog.set(b, null); }
   }
   /* a quick song has hardly a long note: then the pig takes over the first beat of every fourth bar from the dog */
-  if (notes.filter(n => n.hold).length < Math.max(3, bars / 8)) for (let i = 1; i < bars - 1; i += 4) {
+  if (notes.filter(n => n.hold && !away(n.bar)).length < Math.max(3, bars / 8)) for (let i = 1; i < bars - 1; i += 4) {
     const cats = j => x.lend ? notes.findIndex(n => !n.grey && !n.hold && Math.abs(n.beat - j * N) < 1e-6) : -1, free = j => !cat.some(n => n.beat > j * N + 0.1 && n.beat < j * N + 1.4);
-    const k = [i, i + 1, i + 2].find(j => j < bars - 1 && !asleep(j) && !rolling(j) && (dog.has(j * N) || (cats(j) >= 0 && free(j))) && !(dog.has(j * N + 1) && cat.some(n => Math.abs(n.beat - j * N - 1) < 0.26)) && !held(j * N) && !held(j * N + 1)); if (k == null) continue;
+    const k = [i, i + 1, i + 2].find(j => j < bars - 1 && !asleep(j) && !rolling(j) && !away(j) && (dog.has(j * N) || (cats(j) >= 0 && free(j))) && !(dog.has(j * N + 1) && cat.some(n => Math.abs(n.beat - j * N - 1) < 0.26)) && !held(j * N) && !held(j * N + 1)); if (k == null) continue;
     const b = k * N, tone = dog.has(b) ? dog.get(b) : notes.splice(cats(k), 1)[0].tone; dog.delete(b); notes.push({ bar: k, beat: b, at: us(b), len: span(b, 1.25), tone: root(b), lane: 3, hold: true, ...(tone ? { tune: tone } : {}) });
   }
   for (const [b, tone] of dog) notes.push({ lane: 0, bar: Math.floor(b / N), beat: b, at: us(b), len: 0, ...(tone ? { tone } : {}) });
@@ -176,6 +184,36 @@ function arrange(x) {
   return { notes, soft, rolls };
 }
 
+/* Throw and catch: now and then the lanes are empty and the player plays whatever they like. Every tap throws a note up to the guest,
+   and exactly two bars later it comes down again, in the same lane, to be caught. A slow bar is one bar of throwing, one of listening while the guest copies it, one of catching;
+   a quick song has two bars of throwing and two of catching. The melody goes on very softly meanwhile.
+   Which calls become one: the second and the fourth if there is room, never the first (somebody has to ask first) */
+const SOLO = { SLOW: 1900000, BACK: 2, CAP: [5, 8, 10], QUICK: [9e9, 230000, 170000], WANT: [1, 3, 2, 4], MOST: 2, LOW: 0.13 };
+function solosOf(x, diff) {
+  const at = b => x.clock.us(b * x.N), found = [];
+  for (const i of SOLO.WANT) {
+    const bar = x.naps[i]; if (bar == null || found.length === SOLO.MOST) continue;
+    const len = at(bar + 1) - at(bar) >= SOLO.SLOW ? 1 : 2, back = bar + SOLO.BACK, end = back + len, next = Math.min(x.bars - 1, ...x.naps.filter(b => b > bar), ...x.ducks.filter(b => b > bar)); if (end > next) continue;
+    const step = x.clock.us(bar * x.N + 0.5) - at(bar) < SOLO.QUICK[diff] ? 1 : 0.5;
+    found.push({ bar, len, end, step, slots: len * x.N / step, cap: SOLO.CAP[diff], start: at(bar), stop: at(bar + len), from: at(back), to: at(end) });
+  }
+  return found.sort((a, b) => a.bar - b.bar);
+}
+/* the bars of a solo belong to the player: what was written there is played by the game, softly */
+function clearSolos(x, made) {
+  const { clock } = x, inside = beat => x.solos.some(o => beat >= o.bar * x.N - 1e-6 && beat < o.end * x.N - 1e-6), gone = made.notes.filter(n => inside(n.beat));
+  made.notes = made.notes.filter(n => !inside(n.beat)); made.soft = made.soft.filter(n => !inside(clock.beat(n.at + 2)));
+  for (const t of x.tune) if (inside(t.beat)) made.soft.push({ at: clock.us(t.beat), tone: t.tone, len: clock.us(t.beat + t.beats) - clock.us(t.beat), tune: true, low: true });
+  /* a grey note that the dog would have brought from in there: the guest plays it, it needs no filling */
+  made.notes = made.notes.filter(n => { const lost = n.grey && gone.some(d => d.lane === 0 && Math.abs(d.beat - n.beat + 1) < 1e-6); if (lost) made.soft.push({ at: n.at, tone: n.tone, len: clock.us(n.beat + 1) - n.at, tune: true, asked: true }); return !lost; });
+  return made;
+}
+/* what a tap in a solo sounds like: four notes of the chord of that moment, from left to right upwards, so nothing can sound wrong */
+function soloTone(chart, lane, us) {
+  const h = chart.chords.filter(c => c.at <= us + 1).pop() || chart.chords[0], up = h.kind === '5' ? [0, 7] : [0, h.kind === 'm' ? 3 : 4, 7], tones = [];
+  for (let m = 62; tones.length < 4; m++) if (up.includes(((m - h.root) % 12 + 12) % 12)) tones.push(m); return tones[lane];
+}
+
 /* the guests' tricks: a frog carries a fish over to the other lane · the owl puts the lights out for two bars */
 function invite(chart, guests, diff) {
   const cat = chart.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2)), every = [4, 2, 1][diff], from = diff ? 2 : 4;
@@ -184,16 +222,16 @@ function invite(chart, guests, diff) {
     cat.forEach((n, i) => { const p = cat[i - 1]; if (n.bar < from || (p && n.at - p.at < 380000)) return; if (k++ % every === 0 && !chart.rolls.some(r => n.at > r.at && n.at < r.at + r.len + 1200000)) n.hop = 3 - n.lane; });
   }
   /* the owl turns the lights off for every other answer: it was heard, now it is played from memory */
-  chart.dark = guests.includes('owl') ? chart.calls.filter((c, i) => i % 2).map(c => ({ start: c.from, end: c.to })) : [];
+  chart.dark = guests.includes('owl') ? chart.calls.filter((c, i) => chart.solos.length ? i > 0 : i % 2).map(c => ({ start: c.from, end: c.to })) : [];
   return chart;
 }
 function wrap(x, made, more) {
   const { clock, N, bars } = x, us = clock.us, barAt = Array.from({ length: bars + 1 }, (_, i) => us(i * N));
   made.notes.sort((a, b) => a.at - b.at || a.lane - b.lane).forEach((n, i) => { n.id = i; n.next = us(n.beat + 1); });
-  made.soft.sort((a, b) => a.at - b.at);
-  return { beatUs: us(1), barUs: us(N), beats: N, bars, barAt, endUs: barAt[bars], us, beat: clock.beat, beatLen: clock.len, naps: [...x.naps], ...made,
+  made.soft.sort((a, b) => a.at - b.at); const chordsAt = { chords: x.chords.map(h => ({ root: h.root, kind: h.kind, at: us(h.beat) })) };
+  return { beatUs: us(1), barUs: us(N), beats: N, bars, barAt, endUs: barAt[bars], us, beat: clock.beat, beatLen: clock.len, naps: [...x.naps], ...made, back: SOLO.BACK * N, voice: (lane, us) => soloTone(chordsAt, lane, us),
     chords: x.chords.map(h => ({ root: h.root, kind: h.kind, minor: h.kind === 'm', at: us(h.beat), len: us(h.beat + h.beats) - us(h.beat), beat: h.beat, beats: h.beats })),
-    calls: callsOf(x.naps, x.ducks || [], bars, i => barAt[i]), asked: x.tune.filter(t => x.naps.includes(t.bar)).map(t => ({ at: us(t.beat), len: us(t.beat + t.beats) - us(t.beat), tone: t.tone, bar: t.bar })),
+    solos: x.solos || [], calls: callsOf(x.naps, [...x.ducks || [], ...(x.solos || []).map(o => o.bar)], bars, i => barAt[i]), asked: x.tune.filter(t => x.naps.includes(t.bar)).map(t => ({ at: us(t.beat), len: us(t.beat + t.beats) - us(t.beat), tone: t.tone, bar: t.bar })),
     tune: x.tune.map(t => ({ at: us(t.beat), len: us(t.beat + t.beats) - us(t.beat), tone: t.tone, beat: t.beat, beats: t.beats })), ...more };
 }
 
@@ -206,12 +244,13 @@ const songOf = id => SONGS.find(s => s.id === id) || SONGS[0];
 /* how: { rate: faster or slower, guests: other tricks than the world's own } */
 function buildChart(id = 'first', diff = 1, how = {}) {
   const song = songOf(id), D = DIFFS[diff], rate = how.rate || 1, bpm = Array.isArray(song.bpm) ? song.bpm.map(b => b * rate) : song.bpm * rate, guests = how.guests || WORLDS[song.world].guests;
-  const x = song.notes ? readSong({ ...song, bpm }) : readFirst(bpm);
+  const x = song.notes ? readSong({ ...song, bpm, sad: how.sad }) : readFirst(bpm);
   Object.assign(x, { naps: song.naps || x.naps, ducks: song.ducks && guests.includes('duck') ? song.ducks : [], fill: D.fill, double: diff === 2, lend: diff === 0, rate: [3, 4.4, 5.6][diff] });
+  x.solos = how.solos === false ? [] : solosOf(x, diff); x.naps = x.naps.filter(b => !x.solos.some(o => o.bar === b)); x.pair = diff === 1 && song.world > 0;
   /* on normal the first bar of an answer has all its notes, so that it sounds like what was just heard; in a famous tune every other answer has */
-  const calls = callsOf(x.naps, x.ducks, x.bars, i => x.clock.us(i * x.N)), known = bar => song.star && calls.some((c, i) => i % 2 === 0 && bar > c.bar && bar < c.end), echo = bar => calls.some(c => bar === c.bar + 1);
+  const calls = callsOf(x.naps, [...x.ducks, ...x.solos.map(o => o.bar)], x.bars, i => x.clock.us(i * x.N)), known = bar => song.star && calls.some((c, i) => i % 2 === 0 && bar > c.bar && bar < c.end), echo = bar => calls.some(c => bar === c.bar + 1);
   x.gapOf = bar => { const [a, from, b] = song.gap || [0], gap = from != null && bar >= from ? b : a; return (D.gap || (diff !== 1 ? gap : known(bar) ? song.star : echo(bar) ? Math.min(gap, 230) : gap)) / rate; };
-  const made = song.notes || diff !== 1 ? arrange(x) : firstNotes(x);
+  const made = clearSolos(x, song.notes || diff !== 1 ? arrange(x) : firstNotes(x));
   return invite(wrap(x, made, { id: song.id, diff, look: D.look, groove: song.groove, order: WORLDS[song.world].order }), guests, diff);
 }
 /* how demanding a chart is, 1 to 10, from the taps in its busiest eight seconds */
@@ -221,4 +260,4 @@ function levelOf(chart) {
   const hops = chart.notes.filter(n => n.hop).length / Math.max(1, taps.length), dark = chart.dark.length ? 0.4 : 0;
   return Math.max(1, Math.min(10, Math.round(1 + 3.9 * Math.log2(Math.max(1, most / 8 / 1.1)) + hops * 1.5 + dark)));
 }
-if (typeof module !== 'undefined') { Object.assign(globalThis, require('./chart.js'), { clockOf }); module.exports = { SONGS, WORLDS, DIFFS, buildChart, levelOf, clockFrom, clockOf, arrange, wrap, invite, callsOf, songOf }; }
+if (typeof module !== 'undefined') { Object.assign(globalThis, require('./chart.js'), { clockOf }); module.exports = { SOLO, soloTone, solosOf, SONGS, WORLDS, DIFFS, buildChart, levelOf, clockFrom, clockOf, arrange, wrap, invite, callsOf, songOf, canTurn }; }

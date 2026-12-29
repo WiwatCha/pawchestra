@@ -20,6 +20,8 @@ const SIZES = { pc: [1920, 1080], phone: [390, 844, 1], small: [360, 640, 1], si
         assert.ok(await page.evaluate(() => PAW.TALE.joke)); if (i === 2) { await press('#taleBack'); assert.equal(await page.evaluate(() => PAW.TALE.i), 1); await press('#taleNext'); assert.equal(await page.evaluate(() => PAW.TALE.i), 1, 'first the rest of the words'); await press('#taleNext'); await page.evaluate(() => { PAW.TALE.t0 -= 6000; }); await page.waitForTimeout(100); }
         await press('#taleNext');
       }
+      /* who has never played goes straight on into the first song */
+      await page.waitForFunction(() => PAW.R && !PAW.LES, null, { timeout: 15000 }); assert.equal(await page.evaluate(() => PAW.song.id), 'twinkle'); await page.waitForFunction(() => PAW.R.wait, null, { timeout: 15000 }); await shot('first'); await page.evaluate(() => { taught.push('cat'); store.set('taught', taught); PAW.openMenu(); });
       assert.equal(await on(), 'menu'); await press('#toTitle'); assert.equal(await on(), 'title'); await press('#start'); assert.equal(await on(), 'menu', 'the story comes by itself only once');
       await page.evaluate(() => PAW.openTitle()); await press('#toTale'); assert.equal(await on(), 'tale'); await press('#taleSkip'); assert.equal(await on(), 'menu');
       await page.reload(); assert.equal(await on(), 'title'); if (!touch) { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Space'); assert.equal(await on(), 'menu'); }

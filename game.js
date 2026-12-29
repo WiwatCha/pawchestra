@@ -45,7 +45,7 @@ const audioAt = us => R.t0 + us / 1e6;
 /* everything the game keeps about one round. t0: when it begins on the audio clock · first: its first tap, in song time */
 const newRound = (t0, first) => ({ round: createRound(chart), trip: createTrip(BEAT), catches: [null, null], t0, zeroMs: Sound.heardMs(t0), clocks: [], settleUntil: first - BEAT / 2, first, locked: false, wait: null, over: false, paused: false, frozen: 0, todo: [], held: {}, sounds: {}, echoes: new Map(),
     singing: true, mine: [], taps: [], tuned: 0, words: [], fx: [], run: 0, bad: [-1e9, -1e9, -1e9, -1e9], flash: [-1e9, -1e9, -1e9, -1e9], purr: null, dream: -1e12, dreamEnd: -1e12, oops: [-1e9, -1e9, -1e9], jumps: [null, null, null], cheer: 0, woke: -1e12, lamp: -1e12, over4: null, story: 0,
-    joined: [-1e12, -1e12, -1e12, -1e12], left: [-1e12, -1e12, -1e12, -1e12], on: [false, false, false, false], fullAt: null, light: 0, hops: [null, null, null, null], done: null, shake: -1e12, runners: [] });
+    joined: [-1e12, -1e12, -1e12, -1e12], left: [-1e12, -1e12, -1e12, -1e12], on: [false, false, false, false], fullAt: null, light: 0, hops: [null, null, null, null], done: null, shake: -1e12, runners: [], pops: [], riffs: [], tossAt: -1e12 });
 let starting = false;
 async function startRound() {
   if (starting || (R && !R.over)) return;
@@ -72,8 +72,9 @@ function planBand(count, lead) {
 function planTaps() {
   R.mine = R.round.state.notes.filter(n => !n.grey).sort((a, b) => a.at - b.at);
 }
-const waits = n => LES ? lessonWaits(n) : !knows(KINDS[animalOf(n.lane)]);
+const waits = n => LES ? lessonWaits(n) : n.solo ? false : !knows(KINDS[animalOf(n.lane)]);
 function sing(n, t) {
+  if (n.solo) return [Sound.note('key', n.tone, t, 0.8, 0.75), Sound.note('bell', n.tone + 12, t, 0.5, 0.16)];
   if (n.lane === 0) return [Sound.hit('kick', t, 0.75), n.tone && Sound.note('key', n.tone, t, 0.7, 0.7)];
   if (n.lane === 3) return [Sound.note('bass', n.tone + 12, t, 0, 0.6), Sound.note('bass', n.tone, t, 0.5, 0.35), n.tune && Sound.note('key', n.tune, t, n.len / 1e6, 0.7)];
   return [Sound.note('key', n.tone, t, 0.7, 0.7)];
@@ -121,13 +122,16 @@ function resume() {
 /* a new player's first dog, cat and pig note waits on the line until it is tapped: everything else stands still, like in a pause */
 const KINDS = ['dog', 'cat', 'pig'], knows = k => taught.includes(k), learn = k => { if (!knows(k) && !watching()) { taught.push(k); store.set('taught', taught); } };
 function waitFor(now) {
+  /* the first solo of all waits too, until any lane is tapped */
+  const solo = (LES ? LES.mode === 'try' : !knows('solo')) && R.round.state.calls.find(c => c.solo && now >= c.start && now < c.stop && !c.notes.length);
+  if (solo) { R.wait = { any: true, lane: null, at: solo.start }; R.frozen = solo.start; R.paused = true; Sound.ctx.suspend(); tell('ตาเรา! แตะช่องไหนก็ได้|โยนโน้ตขึ้นไป', '', 9); return true; }
   const n = R.round.state.notes.find(n => !n.grey && n.state === 'open' && n.at <= now && waits(n)); if (!n) return false;
   R.wait = n; R.frozen = n.at; R.paused = true; Sound.ctx.suspend();
   const key = `กด ${'DFJK'[n.lane]}`; tell(byKeys() ? (n.hold ? `${key} ค้างไว้|จนหมูเคี้ยวหมด` : `โน้ตถึงเส้นแล้ว ${key}`) : n.hold ? 'แตะช่องหมูค้างไว้|จนเคี้ยวหมด' : `โน้ตถึงเส้นแล้ว แตะช่อง${['หมา', 'แมว'][animalOf(n.lane)]}`, '', 9); return true;
 }
-async function goFrom(n) {
+async function goFrom(n, lane = n.lane) {
   const round = R; R.wait = null; R.going = true; const ready = await Sound.unlock(); round.going = false; if (!ready || R !== round || R.over) return void (R === round && (R.wait = n));
-  R.clocks = []; R.locked = false; R.settleUntil = n.at + 400000; R.zeroMs = Sound.heardMs(R.t0); R.paused = false; R.story = 0; tell(''); press(n.lane, 0, n.at);
+  R.clocks = []; R.locked = false; R.settleUntil = n.at + 400000; R.zeroMs = Sound.heardMs(R.t0); R.paused = false; R.story = 0; tell(''); press(lane, 0, n.at); if (n.any) return;
   for (let l = 0; l < 4; l++) if (l !== n.lane && R.held[l] && R.round.state.notes.some(x => !x.grey && x.state === 'open' && x.lane === l && Math.abs(x.at - n.at) < 60000)) press(l, 0, n.at);   // two keys at once, and one of them started the song again
 }
 function problem(text) { $('problem').textContent = text; $('problem').hidden = !text; }
@@ -136,17 +140,18 @@ function problem(text) { $('problem').textContent = text; $('problem').hidden = 
 /* the tap itself: short and soft, and another pitch in every lane, so two keys at once are heard as two */
 const click = (lane, t, amp) => Sound.sample('lantern', 'stick', t, amp, { semi: [-7, 0, 4, -12][lane] });
 function press(lane, ms, at) {
-  if (!R || R.over) return; if (at == null && watching()) return lessonEager(); if (R.wait) { if (lane === R.wait.lane) goFrom(R.wait); return; } if (R.paused) return;   // going: goFrom looks at the held lanes itself
+  if (!R || R.over) return; if (at == null && watching()) return lessonEager(); if (R.wait) { if (R.wait.any || lane === R.wait.lane) goFrom(R.wait, lane); return; } if (R.paused) return;   // going: goFrom looks at the held lanes itself
   const us = at == null ? inputAt(ms) : at, x = R.round.press(lane, us);
   R.flash[lane] = songAt(performance.now());
   const now = Sound.now();
   if (x.kind === 'hit') {
     const n = x.note, voice = n.voice || (n.voice = sing(n, now)); R.singing = true;
     click(lane, now, 0.24);
-    if (lane === 3) { stopPig(); R.sounds.pig = voice[0]; }
+    if (n.hold) { stopPig(); R.sounds.pig = voice[0]; }
     if (at == null) tune(x.d);
     if (cfg.buzz && navigator.vibrate && !watching()) navigator.vibrate(x.grade === 'perfect' ? 12 : 6);
-  } else if (x.kind === 'duck') { const k = x.roll.count - 1; Sound.hit('wood', now, 0.5); if (!x.over) Sound.note('mar', x.roll.tones[k % x.roll.tones.length], now, 0.4, 0.55); }
+  } else if (x.kind === 'throw') { if (!x.call.full || x.note) { click(lane, now, 0.2); Sound.note('key', chart.voice(lane, us), now, 0.8, 0.75); if (cfg.buzz && navigator.vibrate && !watching()) navigator.vibrate(8); } else { Sound.hit('stick', now, 0.15); word(lane, 'เต็มแล้ว', 'small', R.flash[lane]); } }
+  else if (x.kind === 'duck') { const k = x.roll.count - 1; Sound.hit('wood', now, 0.5); if (!x.over) Sound.note('mar', x.roll.tones[k % x.roll.tones.length], now, 0.4, 0.55); }
   else if (x.kind === 'along') click(lane, now, 0.24);
   else if (x.kind === 'extra') Sound.hit('hat', now, 0.12);
   else if (x.kind === 'free') Sound.hit('stick', now, 0.2);   // warming up
@@ -194,7 +199,7 @@ addEventListener('blur', pause);
 function events() {
   const now = songAt(performance.now());
   let list; while ((list = R.round.drain()).length) for (const e of list) {
-    if (stageEvent(e, now)) continue;
+    if (soloEvent(e, now) || stageEvent(e, now)) continue;
     if (e.type === 'hit') {
       const lane = e.note.lane; if (lane !== 3) learn(KINDS[animalOf(lane)]);   // the pig is learnt when an apple has been eaten
       R.bad[lane] = -1e9;   // a right tap lights its pad again at once, also right after a slip
@@ -207,6 +212,7 @@ function events() {
     }
     if (e.type === 'miss') { R.singing = false; for (const v of e.note.voice || []) if (v) v.stop(); R.oops[animalOf(e.note.lane)] = now; slipped('miss', e.note.lane, e.note.at, now); }
     if (e.type === 'along') show('good', e.lane, now);
+    if (e.type === 'extra' && e.stray) R.taps = [];   // somebody who taps anything says nothing about their timing
     if (e.type === 'extra') slipped('extra', e.lane, e.us, now);
     if (e.type === 'fetch') {
       const f = e.fetch; f.born = now;
@@ -220,9 +226,10 @@ function events() {
     }
     if (e.type === 'asleep') { R.purr = Sound.sample('voices', 'purr', Sound.now(), 0.28, { attack: 0.3, release: 0.3 }); if (!R.round.asking() && !R.round.state.calls.some(c => c.bar === e.nap.bar)) tell('แมวหลับ พักช่องกลางก่อน', 'cat', 3); }
     if (e.type === 'call') tell(`${whoAsks(e.call.who)}เล่นให้ฟัง พักช่องกลางก่อน`, castAt(e.call.who), 5);
-    if (e.type === 'answer') tell(e.call.who > 3 ? 'ถึงตาเรา ตอบให้ครบทุกตัว' : 'ถึงตาเรา แตะให้ไฟติดครบ', '', 5), e.call.who < 4 && hopGuest(castAt(e.call.who), now, 0.8);
+    if (e.type === 'answer') tell(e.call.solo ? 'รับโน้ตของเราให้ครบ!' : e.call.who > 3 ? 'ถึงตาเรา ตอบให้ครบทุกตัว' : 'ถึงตาเรา แตะให้ไฟติดครบ', '', 5), e.call.who < 4 && hopGuest(castAt(e.call.who), now, 0.8);
     if (e.type === 'lamp') { R.lamp = now; R.lampBy = e.by; const c = R.round.asking(); if (c && c.who < 4) hopGuest(castAt(c.who), now, e.by > 0 ? 0.45 : 0.2); }
     if (e.type === 'left') { R.done = { call: e.call, at: now }; const more = R.round.state.calls.some(c => c.state === 'ahead'); tell(e.call.who > 3 ? 'เกือบแล้ว!' : more ? `เดี๋ยว${whoAsks(e.call.who)}มาใหม่` : `รอบหน้า${whoAsks(e.call.who)}รออยู่`, '', 2); }
+    if (e.type === 'encore' && e.call.solo) soloKeep(e.call, now);
     if (e.type === 'encore') { R.done = { call: e.call, at: now }; R.fullAt = Math.ceil(chart.beat(now)); tell(`ทั้งวงปรบมือ! +${e.points.toLocaleString('en')}`, '', 4); Sound.asBand(() => Sound.sample('crowd', 'cheer2', Sound.now() + 0.05, 0.2)); for (let i = 0; i < 4; i++) { show('party', i, now); R.joined[i] = now; } bandCheers(now, 1.1); }
     if (e.type === 'slept') { quiet(); Sound.sample('voices', 'mew', Sound.now(), 0.3); jump(1, now, 1); }
     if (e.type === 'dream') { quiet(); R.dream = now; R.dreamEnd = chart.barAt[Math.min(chart.bars, e.nap.bar + 1 + RULES.BONUS_BARS)]; Sound.sample('fx', 'clean', Sound.now(), 0.4); show('party', 1, now); show('party', 2, now); }
@@ -285,7 +292,7 @@ function resize() {
   const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1);
   canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
   const w = Math.min(W, Math.max(H < 520 ? 480 : 380, Math.min(H * 0.92, 860))), wide = (W - w) / 2 >= 150;
-  const face = Math.max(1, Math.floor((H >= 950 ? 3 : H >= 760 ? 2 : 1.5) * d) / d), top = wide ? 0 : 54 + Math.round(45 * face), floor = H - roadOf(H), pad = Math.round(Math.max(104, Math.min(H * (wide ? 0.25 : 0.225), 220))), { treatZoom, band, padTop, line } = hitBand(w / 4, pad, floor, d);   // face: how big the guests are above the lanes
+  const face = Math.max(1, Math.floor((H >= 950 ? 3 : H >= 760 ? 2 : 1.5) * d) / d), top = wide ? 0 : 62 + Math.round(45 * face), floor = H - roadOf(H), pad = Math.round(Math.max(104, Math.min(H * (wide ? 0.25 : 0.225), 220))), { treatZoom, band, padTop, line } = hitBand(w / 4, pad, floor, d);   // face: how big the guests are above the lanes
   V = { W, H, face, sh: floor, lamps: wide ? H * 0.1 : 62, floor, d, w, x: (W - w) / 2, lane: w / 4, top, pad, padTop, band, line, treatZoom, wide, zoom: Math.max(1, Math.round(Math.min(pad * 0.62, w / 4 * 0.85) / 44 * d)) / d };
   document.body.classList.toggle('wide', wide);
   document.documentElement.style.setProperty('--half', w / 2 + 'px');
@@ -348,16 +355,16 @@ function draw(now) {
   drawPlace(song.look, R.light, dream, now / 1e6, chart.beat(now)); if (R.fullAt != null) drawFireworks(chart.beat(now), R.fullAt, V.wide);
   drawStage(now, S);
   g.setTransform(1, 0, 0, 1, 0, 0); if (dream < 1) g.drawImage(lanes[0], 0, 0); if (dream > 0) { g.globalAlpha = dream; g.drawImage(lanes[1], 0, 0); g.globalAlpha = 1; } g.setTransform(d, 0, 0, d, 0, 0);
-  drawEdges(now, S); drawWay(now); if (!V.wide) drawFaces(now, S);
+  drawEdges(now, S); drawWay(now); if (!V.wide) drawFaces(now, S); drawPops(now);
 
   g.save(); g.beginPath(); g.rect(V.x, V.top, V.w, V.floor - V.top); g.clip();
   for (const at of chart.barAt) if (at > now && at < now + LOOK) { g.fillStyle = '#ffffff1f'; g.fillRect(V.x, yAt(at, now) - 1, V.w, 2); }
   for (const nap of S.naps) if (nap.start < now + LOOK && nap.end > now && nap.state !== 'woken') drawBlanket(nap, now);
-  drawAnswer(now, S); drawOwlDark(now); if (now < R.first) drawCount(now); for (const x of S.rolls) if (x.at < now + LOOK && x.at + x.len > now) drawCrossing(x, now);
+  drawAnswer(now, S); drawSolo(now, S); drawOwlDark(now); if (now < R.first) drawCount(now); for (const x of S.rolls) if (x.at < now + LOOK && x.at + x.len > now) drawCrossing(x, now);
   drawLine(now, S);
   g.beginPath(); g.rect(V.x, V.top, V.w, V.padTop - V.top + 14); g.save(); g.clip();   // a note that was missed sinks behind the pads
-  for (const n of S.notes) if (n.at < now + LOOK * 1.1 && n.at + n.len > now - 400000) drawNote(n, now);
-  g.restore();
+  drawPairs(now, S); for (const n of S.notes) if (n.at < now + LOOK * 1.1 && n.at + n.len > now - (n.grey ? 1000000 : 400000)) drawNote(n, now);
+  drawTossed(now, S); g.restore();
   drawPads(now, S); drawFx(now); drawAnimals(now, S); drawRunners(now, S); if (R.wait) drawWait(); drawWords(now);
   g.restore(); drawLamps(now, S);
 }
@@ -369,8 +376,13 @@ function drawBlanket(nap, now) {
   for (let i = 0; i < 9; i++) { const y = yAt(nap.start + (i + 0.5) * (nap.end - nap.start) / 9, now); g.fillRect(x, y - 5, w, 10); }
   g.restore();
 }
+/* two notes at one moment belong together: a bar of light from one to the other */
+function drawPairs(now, S) {
+  const L = S.notes; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (a.at !== b.at || a.grey || b.grey || a.state !== 'open' || b.state !== 'open' || a.at > now + LOOK || a.hop != null || b.hop != null) continue;
+    const y = yAt(a.at, now), x0 = mid(Math.min(a.lane, b.lane)), x1 = mid(Math.max(a.lane, b.lane)), h = Math.max(4, Math.round(V.lane * 0.07)); g.globalAlpha = Math.min(seenOf(a, now), 0.9); g.fillStyle = '#190c28'; g.fillRect(x0, y - h / 2 - 2, x1 - x0, h + 4); g.fillStyle = FX.GOLD; g.fillRect(x0, y - h / 2, x1 - x0, h); g.globalAlpha = 1; }
+}
 function drawNote(n, now) {
-  if (['hit', 'eaten', 'short'].includes(n.state) || (n.grey && n.at < now)) return;
+  if (['hit', 'eaten', 'short'].includes(n.state)) return;
   if (n.grey) return drawAsked(n, now);
   const kind = animalOf(n.lane), missed = n.state === 'missed', pic = treat(kind, missed);
   const z = V.treatZoom, w = pic.width * z, h = pic.height * z;
@@ -383,7 +395,7 @@ function drawNote(n, now) {
   if (n.state !== 'held') {
     if (!missed) { const gold = n.asked != null && answering(n); g.globalAlpha = (gold ? 1 : 0.7) * seen; g.drawImage(glow(gold ? FX.GOLD : COLOR[kind]), x - w, y - w, w * 2, w * 2); g.globalAlpha = seen; }
     if (hop) drawLily(n, now, z);
-    g.drawImage(pic, x - w / 2, y - h / 2, w, h);
+    g.drawImage(pic, x - w / 2, y - h / 2, w, h); if (n.solo && !missed) drawOwn(n, now, x, y, w);
     if (hop && hop.gone < 1) { const f = riderPic(hop.air ? 1 : 0), q = z * 0.92, off = hop.gone * V.lane * 0.3 * (n.hop < n.lane ? 1 : -1); g.globalAlpha = seen * (1 - hop.gone); g.drawImage(f, x + off - f.width * q / 2, y - h * 0.22 - f.height * q, f.width * q, f.height * q); }
   }
   g.globalAlpha = 1;
@@ -424,8 +436,10 @@ function drawPads(now, S) {
   for (let i = 0; i < 4; i++) {
     if (asleep && (i === 1 || i === 2)) continue;
     const on = R && (R.held[i] || now - R.flash[i] < 110000);
+    const free = S && S.calls.some(c => c.solo && now > c.start - 100000 && now < c.stop), beat = free && !calm.matches ? 1 - ((chart.beat(now) % 1) + 1) % 1 : free ? 0.5 : 0;   // in a solo every pad calls, on the beat
     const bad = R ? clamp01((now - R.bad[i]) / 420000) : 1, shake = bad < 1 && !calm.matches ? Math.sin(bad * 26) * 4 * (1 - bad) : 0;
     pad(V.x + i * V.lane + gap + shake, V.lane - gap * 2, COLOR[animalOf(i)], on && bad >= 1, bad);
+    if (free) { g.globalAlpha = 0.15 + 0.4 * beat; g.strokeStyle = FX.GOLD; g.lineWidth = 4; g.beginPath(); g.roundRect(V.x + i * V.lane + gap + 2, V.padTop + 2, V.lane - gap * 2 - 4, h - 4, 16); g.stroke(); g.globalAlpha = 1; }
   }
   if (byKeys()) {
     g.font = `700 ${Math.min(40, V.lane * 0.26)}px Bai,sans-serif`;

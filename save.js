@@ -10,7 +10,7 @@ function gameFrom(x) {
   if (!x || typeof x !== 'object' || x.v !== 1 || !x.bests || typeof x.bests !== 'object') return null; const list = (v, ok) => Array.isArray(v) ? [...new Set(v.filter(ok))] : [], b = {};
   for (const s of SONGS) for (const d of [0, 1, 2]) { const o = x.bests[`${s.id}:${d}`]; if (o && typeof o === 'object') b[`${s.id}:${d}`] = { score: within(o.score, 0, 1e8, 0), stars: within(o.stars, 0, 3, 0), crown: !!o.crown }; }
   const D = x.daily && typeof x.daily === 'object' ? x.daily : {}, day = /^\d{4}-\d\d-\d\d$/.test(D.last) ? D.last : '';
-  return { v: 1, at: within(x.at, 0, 8e14, 0), bests: b, daily: { got: within(D.got, 0, 9999, 0), last: day, streak: within(D.streak, 0, 9999, 0) }, taught: list(x.taught, k => k === 'basics' || k === 'fetch' || LESSONS.some(l => l.id === k)), worn: [0, 1, 2].map(i => Array.isArray(x.worn) && HATS.some(h => h.id === x.worn[i]) ? x.worn[i] : ''),
+  return { v: 1, at: within(x.at, 0, 8e14, 0), bests: b, daily: { got: within(D.got, 0, 9999, 0), last: day, streak: within(D.streak, 0, 9999, 0), ...(/^\d{4}-\d\d-\d\d$/.test(D.topDay) ? { topDay: D.topDay, top: within(D.top, 0, 1e8, 0) } : {}) }, taught: list(x.taught, k => k === 'basics' || k === 'fetch' || LESSONS.some(l => l.id === k)), worn: [0, 1, 2].map(i => Array.isArray(x.worn) && HATS.some(h => h.id === x.worn[i]) ? x.worn[i] : ''),
     world: within(x.world, 0, OWN_WORLD, 0), song: SONGS.some(s => s.id === x.song) ? x.song : 'twinkle', diff: within(x.diff, 0, 2, 1), lessons: list(x.lessons, k => LESSONS.some(l => l.id === k)), tale: !!x.tale };
 }
 const starsIn = x => Object.values(x.bests).reduce((n, b) => n + b.stars, 0) + x.daily.got;

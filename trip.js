@@ -28,9 +28,9 @@ function createTrip(beatUs) {
     home: () => reach() === 1
   };
 }
-/* points out of 100 for timing, a wrong tap counts like a missed note; one star is getting home, or having all four guests in the band. The crown: not a single slip */
+/* points out of 100 for timing, a wrong tap counts like a missed note; one star is getting home, or having all four guests in the band. The crown: not a single slip, and every apple eaten up */
 function starsOf(trip, r) {
   const wrong = Math.max(0, trip.state.slips - (r.notes - r.hit)), pct = (100 * r.perfect + 80 * r.great + 50 * r.fair) / (r.notes + wrong), home = trip.home(), stars = !home ? +(r.level >= TRIP.BAND) : pct >= 90 ? 3 : pct >= 80 ? 2 : 1;
-  return { pct, home, stars, crown: stars === 3 && trip.state.slips === 0, wrong };
+  return { pct, home, stars, crown: stars === 3 && trip.state.slips === 0 && (r.eaten == null || r.eaten === r.pigNotes), wrong };
 }
 if (typeof module !== 'undefined') module.exports = { TRIP, createTrip, starsOf };
