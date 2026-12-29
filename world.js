@@ -64,7 +64,7 @@ function placeFit(look) {
   const px = Math.max(2, Math.floor(V.sh / 190), Math.min(5, Math.ceil(V.W / 400))), moon = V.menu ? 'menu' : V.wide ? 'play' : false, key = [V.W, V.sh, look, moon].join();   // on a phone the lanes would cover the moon
   if (SC.key === key) return; Object.assign(SC, { key, moon, px, w: Math.ceil(V.W / px), h: Math.ceil(V.sh / px), look, sky: null, town: null, step: -1 });
   SC.pics = { dusk: paintSky(look, SC.w, SC.h, 'dusk', moon), lit: paintSky(look, SC.w, SC.h, 'lit', moon), dream: null };
-  /* the lanes are almost solid: under them the town is not drawn at all */
+  /* the lanes are almost solid: under them the town is not drawn at all, and on a wide screen (where paintLanes makes them quite solid) no sky either */
   const all = Math.ceil(V.W / px), high = SC.h, side = Math.ceil((V.x + 10) / px); SC.seen = V.menu ? [[0, 0, all, high]] : V.wide ? [[0, 0, side, high], [SC.w - side - 1, 0, side + 1, high]] : [[0, 0, all, Math.ceil(high * 0.4)]];
 }
 /* behind the guests it is darker, so the four stand out */
@@ -75,6 +75,7 @@ function townNow(look, light, t) {
   if (!SC.sky) SC.sky = canvasOf(w, h); { const k = SC.sky.getContext('2d'); k.globalAlpha = 1; k.drawImage(pics.dusk, 0, 0); k.globalAlpha = step / 60; k.drawImage(pics.lit, 0, 0); }
   if (!town(look).ok) { SC.step = step; return; }
   const n = lampsOn(look, light); if (!SC.town) { SC.town = canvasOf(w, h); SC.shine = canvasOf(w, h); SC.fresh = []; } else if (step > SC.step) lampOrder(look).slice(SC.n, n).forEach(l => SC.fresh.push([t, l]));
+  if (!V.menu && !pics.dream) pics.dream = dreamTown(look);   // now, and not when the cat falls asleep
   SC.step = step; SC.n = n; const p = SC.town.getContext('2d'), s = SC.shine.getContext('2d'); p.clearRect(0, 0, w, h); s.clearRect(0, 0, w, h); paintTown(p, s, look, w, h, step / 60); dimTown(p, look, 'source-atop');
 }
 /* asleep and dreaming: the same town in one violet light */
@@ -85,16 +86,19 @@ function dreamTown(look) {
 /* light: 0 to 1, how many lights are on · dream: 0 to 1 · t: seconds · beat: for what moves in time */
 function drawPlace(look, light, dream, t, beat) {
   const T = town(look); placeFit(look); const { px, w, h, pics } = SC, L = PLACE[look], still = calm.matches, put = pic => g.drawImage(pic, 0, 0, w * px, h * px);
-  townNow(look, light, t); put(SC.sky);
+  townNow(look, light, t); if (dream < 1 || !T.ok) {   // in the middle of a dream nothing of this is seen
+  const part = (pic, from, to) => SC.seen.forEach(([x, y, a, b]) => { const y0 = Math.max(y, from), tall = Math.min(y + b, to) - y0; if (tall > 0) g.drawImage(pic, x, y0, a, tall, x * px, y0 * px, a * px, tall * px); });
+  if (V.wide && !V.menu) part(SC.sky, 0, h); else put(SC.sky);
   if (look !== 'hall') { const m = cloudPic(look); g.globalAlpha = 0.2; for (let i = 0; i < 5; i++) { const cw = (0.5 + roll(i + 81) * 0.6) * 70 * px, x = ((roll(i + 61) + (still ? 0 : t * (0.0016 + roll(i + 7) * 0.0016))) % 1) * (V.W + cw) - cw; g.drawImage(m, Math.round(x / px) * px, Math.round(V.sh * (0.12 + roll(i + 71) * 0.26) / px) * px, cw, m.height * px); } g.globalAlpha = 1; }
   if (look === 'aurora') drawAurora(t, light);
   if (look === 'fair') drawWheel(t, light);
   if (T.ok) {
-    const at = standsAt(look, w, h), P = PLATES[look], part = (pic, from, to) => SC.seen.forEach(([x, y, a, b]) => { const y0 = Math.max(y, from), tall = Math.min(y + b, to) - y0; if (tall > 0) g.drawImage(pic, x, y0, a, tall, x * px, y0 * px, a * px, tall * px); }); part(SC.town, Math.max(0, at.y), h); const q = ((beat % 1) + 1) % 1; g.globalCompositeOperation = 'lighter'; g.globalAlpha = still ? 0.5 : 0.34 + 0.34 * (1 - q) ** 2; const ys = P.lamps.map(l => l[1]); part(SC.shine, Math.max(0, at.y + (Math.min(...ys) - 14) * at.z), Math.min(h, at.y + (Math.max(...ys) + 24) * at.z));
+    const at = standsAt(look, w, h), P = PLATES[look]; part(SC.town, Math.max(0, at.y), h); const q = ((beat % 1) + 1) % 1; g.globalCompositeOperation = 'lighter'; g.globalAlpha = still ? 0.5 : 0.34 + 0.34 * (1 - q) ** 2; const ys = P.lamps.map(l => l[1]); part(SC.shine, Math.max(0, at.y + (Math.min(...ys) - 14) * at.z), Math.min(h, at.y + (Math.max(...ys) + 24) * at.z));
     if (SC.fresh.length) { SC.fresh = SC.fresh.filter(([t0]) => t - t0 < 0.7 && t >= t0); for (const [t0, [x, y, a, b, tone]] of SC.fresh) { const u = (t - t0) / 0.7, r = Math.min(24, 8 + Math.sqrt(a * b) * 2.4) * at.z * px * (still ? 1 : 0.5 + u); g.globalAlpha = (1 - u) * (SC.fresh.length > 8 ? 0.35 : 0.9); g.drawImage(glow(P.tones[tone]), (at.x + (x + a / 2) * at.z) * px - r, (at.y + (y + b / 2) * at.z) * px - r, r * 2, r * 2); } }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
   if (look === 'forest') drawSparks(t, light);
+  }
   if (dream > 0) { if (!pics.dream) pics.dream = dreamTown(look); g.globalAlpha = dream; put(pics.dream); g.globalAlpha = 1; }
   /* lanterns on a string: they light up from the middle outwards */
   const gap = Math.max(44, V.W / Math.max(6, Math.round(V.W / 88))), n = Math.ceil(V.W / gap), s = px;

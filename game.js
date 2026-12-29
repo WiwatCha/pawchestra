@@ -328,6 +328,7 @@ function glow(color) {
 /* the lanes: dark and straight, so the notes always stand out; the place shines through at the top on a narrow screen */
 function paintLanes(dream) {
   const c = document.createElement('canvas'), p = c.getContext('2d'), { d } = V, dark = dream ? '#160e3e' : (PLACE[song.look] || PLACE.lantern).lane; c.width = canvas.width; c.height = canvas.height; p.scale(d, d);
+  if (V.wide) { p.fillStyle = mixHex(dark, (PLACE[song.look] || PLACE.lantern).sky[1], 0.3); p.fillRect(V.x, 0, V.w, V.floor); }   // nothing shines through beside the towns
   const l = p.createLinearGradient(0, 0, 0, V.line); l.addColorStop(0, dark + (V.wide ? 'e4' : '70')); l.addColorStop(V.wide ? 0.25 : 0.2, dark + (V.wide ? 'f0' : 'e0')); l.addColorStop(0.75, dark + 'f0'); p.fillStyle = l; p.fillRect(V.x, 0, V.w, V.floor);
   for (let i = 0; i < 4; i++) { const m = p.createLinearGradient(0, V.line, 0, V.top), col = COLOR[animalOf(i)]; m.addColorStop(0, col + '38'); m.addColorStop(0.5, col + '00'); p.fillStyle = m; p.fillRect(V.x + i * V.lane, V.top, V.lane, V.line - V.top); }
   for (let i = 0; i <= 4; i++) { const m = p.createLinearGradient(0, V.top, 0, V.line); m.addColorStop(0, '#ffffff00'); m.addColorStop(1, '#ffffff38'); p.fillStyle = m; p.fillRect(V.x + i * V.lane - 1, V.top, 2, V.line - V.top); }
@@ -346,7 +347,7 @@ function draw(now) {
   const c = R.round.asking(); R.light += ((S.level + (c && S.level < 4 ? c.lit / c.need * 0.8 : 0)) / 4 - R.light) * 0.04; V.menu = false; V.sh = V.floor;
   drawPlace(song.look, R.light, dream, now / 1e6, chart.beat(now)); if (R.fullAt != null) drawFireworks(chart.beat(now), R.fullAt, V.wide);
   drawStage(now, S);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(lanes[0], 0, 0); if (dream > 0) { g.globalAlpha = dream; g.drawImage(lanes[1], 0, 0); g.globalAlpha = 1; } g.setTransform(d, 0, 0, d, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0); if (dream < 1) g.drawImage(lanes[0], 0, 0); if (dream > 0) { g.globalAlpha = dream; g.drawImage(lanes[1], 0, 0); g.globalAlpha = 1; } g.setTransform(d, 0, 0, d, 0, 0);
   drawEdges(now, S); drawWay(now); if (!V.wide) drawFaces(now, S);
 
   g.save(); g.beginPath(); g.rect(V.x, V.top, V.w, V.floor - V.top); g.clip();
