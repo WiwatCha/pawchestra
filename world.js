@@ -28,7 +28,7 @@ const THING = {
 };
 const GROWS = { lantern: [['house', 34], ['house', 44]], aurora: [['pine', 13], ['pine', 19], ['cabin', 64]], sakura: [['cherry', 34], ['arch', 70], ['cherry', 40]], forest: [['mushroom', 34], ['mushroom', 46]], fair: [['tent', 38], ['chedi', 60], ['tent', 42]], hall: [] };
 
-function paintPlace(look, w, h, kind) {
+function paintPlace(look, w, h, kind, moon = 'menu') {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const p = c.getContext('2d'), lit = kind === 'lit', L = kind === 'dream' ? { ...PLACE[look], ...DREAM } : PLACE[look];
   const r = (col, x, y, a = 1, b = 1) => { p.fillStyle = col; p.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(a)), Math.max(1, Math.round(b))); };
   /* the sky: four colours, dots between them */
@@ -37,7 +37,7 @@ function paintPlace(look, w, h, kind) {
   p.putImageData(img, 0, 0);
   if (look === 'hall' && kind !== 'dream') { paintHall(r, w, h, lit); return c; }
   for (let i = 0; i < w * h / 900; i++) { p.globalAlpha = 0.25 + 0.6 * roll(i + 200); r('#ffffff', roll(i * 3) * w, roll(i * 5 + 1) * h * 0.55, roll(i) < 0.08 ? 2 : 1, 1); } p.globalAlpha = 1;
-  if (L.moon) { const m = Math.round(Math.min(w, h) * (look === 'forest' ? 0.13 : 0.085)), mx = Math.round(w * 0.12 + m), my = Math.round(h * 0.4); for (let j = -m; j <= m; j++) { const q = Math.round(Math.sqrt(m * m - j * j)); r(L.moon, mx - q, my + j, q * 2 + 1); r(mixHex(L.moon, L.sky[1], 0.25), mx + q * 0.45, my + j, q * 0.55 + 1); } for (const [a, b, q] of [[-0.4, -0.2, 3], [0.1, 0.4, 4], [-0.1, -0.6, 2]]) r(mixHex(L.moon, L.sky[1], 0.2), mx + a * m, my + b * m, q, Math.max(1, q - 1)); }
+  if (L.moon && moon) { const m = Math.round(Math.min(w, h) * (look === 'forest' ? 0.13 : 0.085)), low = w > h * 2 && moon === 'play', mx = Math.round(m * (low ? 2.1 : 1.4)), my = Math.round(h * (low ? 0.14 : w > h && w < h * 1.65 ? 0.47 : 0.37)); for (let j = -m; j <= m; j++) { const q = Math.round(Math.sqrt(m * m - j * j)); r(L.moon, mx - q, my + j, q * 2 + 1); r(mixHex(L.moon, L.sky[1], 0.25), mx + q * 0.45, my + j, q * 0.55 + 1); } for (const [a, b, q] of [[-0.4, -0.2, 3], [0.1, 0.4, 4], [-0.1, -0.6, 2]]) r(mixHex(L.moon, L.sky[1], 0.2), mx + a * m, my + b * m, q, Math.max(1, q - 1)); }
   for (let i = 0; i < 5; i++) { const cx = roll(i + 61) * w, cy = h * (0.18 + roll(i + 71) * 0.3), cw = 24 + roll(i + 81) * 40; p.globalAlpha = 0.2; for (let j = 0; j < 5; j++) r(L.sky[3], cx - cw / 2 + j * 3 + (j % 2) * 4, cy - j * 2, cw - j * 9, 2); } p.globalAlpha = 1;
   /* three rows of hills, each with a lighter edge */
   L.hills.forEach((v, k) => { const col = lit ? mixHex(v, L.sky[3], 0.1) : v; for (let x = 0; x < w; x++) { const y = h * (0.62 + k * 0.1) - Math.sin(x / (52 - k * 9) + k * 2.1 + 1) * h * 0.05 - Math.sin(x / 17 + k * 3) * h * 0.014 - Math.abs(Math.sin(x / 6 + k)) * (k < 2 ? 1 : 0); r(col, x, y, 1, h - y); r(mixHex(col, L.sky[3], 0.3), x, y, 1, 1); } });
@@ -60,9 +60,9 @@ function paintHall(r, w, h, lit) {
 
 /* sizes: one dot of the scene is a whole number of screen dots */
 function placeFit(look) {
-  const px = Math.max(2, Math.round(V.sh / 190)), key = [V.W, V.sh, look].join();
-  if (SC.key === key) return; Object.assign(SC, { key, px, w: Math.ceil(V.W / px), h: Math.ceil(V.sh / px), look });
-  SC.pics = { dusk: paintPlace(look, SC.w, SC.h, 'dusk'), lit: paintPlace(look, SC.w, SC.h, 'lit'), dream: null };
+  const px = Math.max(2, Math.round(V.sh / 190)), moon = V.menu ? 'menu' : V.wide ? 'play' : false, key = [V.W, V.sh, look, moon].join();   // on a phone the lanes would cover the moon
+  if (SC.key === key) return; Object.assign(SC, { key, moon, px, w: Math.ceil(V.W / px), h: Math.ceil(V.sh / px), look });
+  SC.pics = { dusk: paintPlace(look, SC.w, SC.h, 'dusk', moon), lit: paintPlace(look, SC.w, SC.h, 'lit', moon), dream: null };
 }
 /* light: 0 to 1, how many lights are on · dream: 0 to 1 · t: seconds · beat: for what moves in time */
 function drawPlace(look, light, dream, t, beat) {
@@ -71,7 +71,7 @@ function drawPlace(look, light, dream, t, beat) {
   if (look === 'aurora') drawAurora(t, light);
   if (look === 'fair') drawWheel(t, light);
   if (look === 'forest') drawSparks(t, light);
-  if (dream > 0) { if (!pics.dream) pics.dream = paintPlace(look, w, h, 'dream'); g.globalAlpha = dream; put(pics.dream); g.globalAlpha = 1; }
+  if (dream > 0) { if (!pics.dream) pics.dream = paintPlace(look, w, h, 'dream', SC.moon); g.globalAlpha = dream; put(pics.dream); g.globalAlpha = 1; }
   /* lanterns on a string: they light up from the middle outwards */
   const gap = Math.max(44, V.W / Math.max(6, Math.round(V.W / 88))), n = Math.ceil(V.W / gap), s = px;
   if (look !== 'hall') for (let i = 0; i < n; i++) {

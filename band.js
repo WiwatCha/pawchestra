@@ -1,13 +1,13 @@
 /* The orchestra: what the band plays under the player, and who plays it.
-   The three friends always have a soft piano, chords and a shaker. Every guest musician who comes on stage (rules.js: level)
-   adds one part of the arrangement: 1 the frog's drums · 2 the ducks' flutes · 3 the owl's strings · 4 the bear's tuba, bells and choir.
+   The three friends always have a soft piano, chords and a shaker. Every guest musician who got its answer (rules.js: calls)
+   adds one part of the arrangement: 1 the frog's drums and marimba · 2 the ducks' flutes · 3 the owl's strings · 4 the bear's tuba, bells and choir.
    No player state is kept here: bandParts() is a list of moments, each with the level it needs. */
 'use strict';
 const CAST = [
-  { id: 'frog', name: 'กบ', part: 'กลอง', join: 'กบมาตีกลอง!' },
-  { id: 'duck', name: 'เป็ด', part: 'ขลุ่ย', join: 'เป็ดมาเป่าขลุ่ย!' },
-  { id: 'owl', name: 'นกฮูก', part: 'ไวโอลิน', join: 'นกฮูกมาสีไวโอลิน!' },
-  { id: 'bear', name: 'หมี', part: 'ทูบา', join: 'ครบวงแล้ว! หมีมาเป่าทูบา' }
+  { id: 'frog', name: 'กบ', color: '#a9ec84', join: 'กบเข้าวงแล้ว!' },
+  { id: 'duck', name: 'เป็ด', color: '#ffe27a', join: 'เป็ดเข้าวงแล้ว!' },
+  { id: 'owl', name: 'นกฮูก', color: '#d9b8ff', join: 'นกฮูกเข้าวงแล้ว!' },
+  { id: 'bear', name: 'หมี', color: '#ffb98a', join: 'หมีมาแล้ว ครบวง!' }
 ];
 /* drums, sixteen steps to a bar of four (twelve to a bar of three): x loud, o soft */
 const GROOVES = {
@@ -29,14 +29,25 @@ const COLOURS = {
   lantern: { lead: 'flute', arp: 'mar', wet: 0.14 }, aurora: { lead: 'bell', arp: 'harp', wet: 0.24 }, sakura: { lead: 'flute', arp: 'koto', wet: 0.18 },
   forest: { lead: 'flute', arp: 'harp', wet: 0.34 }, fair: { lead: 'acc', arp: 'mar', wet: 0.1 }, hall: { lead: 'flute', arp: 'harp', wet: 0.36 }
 };
-const COLOUR_AMP = { flute: 0.17, bell: 0.2, acc: 0.15, mar: 0.24, harp: 0.26, koto: 0.24 };
+const COLOUR_AMP = { flute: 0.27, bell: 0.3, acc: 0.22, mar: 0.24, harp: 0.26, koto: 0.24 };
 
-/* [{ us, level, f(t) }], in order. t is the time on the audio clock */
-function bandParts(chart, look, { count = 0, tune = 0 } = {}) {
-  const list = [], us = chart.us, C = COLOURS[look] || COLOURS.lantern, N = chart.beats, S = Sound;
-  const guest = (part, midi, t, dur, amp) => S.note(part, midi, t, dur, amp * 0.8);   // the guests stay behind the player's own piano
+/* the phrase a guest plays while the cat sleeps, each in its own voice; 4: all of them together */
+function askWith(who, midi, t, dur) {
+  const S = Sound, low = midi - 12 * Math.ceil(Math.max(0, midi - 60) / 12), high = midi < 66 ? midi + 12 : midi;
+  if (who === 0 || who === 4) { S.note('mar', midi, t, Math.max(0.5, dur), who ? 0.3 : 0.48); S.hit('toml', t, who ? 0.1 : 0.15); }
+  if (who === 1 || who === 4) S.note('flute', high, t, Math.max(0.18, dur * 0.94), who === 4 ? 0.18 : 0.38);
+  if (who === 2) { S.note('str', high, t, Math.max(0.2, dur * 0.96), 0.48); S.note('pizz', high, t, 0.4, 0.36); }
+  if (who === 3 || who === 4) { S.note('tuba', low - 12, t, Math.max(0.2, dur * 0.9), who === 4 ? 0.2 : 0.36); S.note('brass', low, t, Math.max(0.18, dur * 0.9), who === 4 ? 0.16 : 0.24); }
+}
+/* [{ us, level, f(t) }], in order. t is the time on the audio clock. count: sticks before the start · lead: beats at the start where nobody plays yet, counted too
+   who(bar): which guest asks in that nap */
+function bandParts(chart, look, { count = 0, lead = 0, tune = 0, who = bar => Math.min(4, chart.naps.indexOf(bar)) } = {}) {
+  const list = [], us = chart.us, C = COLOURS[look] || COLOURS.lantern, hush = look === 'hall' ? 0.78 : 1,   // the big theatre echoes by itself
+     N = chart.beats, S = Sound;
+  const guest = (part, midi, t, dur, amp) => S.note(part, midi, t, dur, amp * 0.8 * hush);   // the guests stay behind the player's own piano
   const add = (at, level, f) => list.push({ us: at, level, f }), sec = (a, b) => (us(a + b) - us(a)) / 1e6;
-  for (let i = 1; i <= count; i++) add(-i * chart.beatUs, 0, t => S.hit('stick', t, 0.5));
+  for (let i = 1; i <= count; i++) add(-i * chart.beatUs, 0, t => S.hit('stick', t, 0.5)); for (let i = 0; i < lead; i++) add(us(i), 0, t => S.hit('stick', t, 0.5));
+  for (const n of chart.asked) list.push({ us: n.at, level: 0, ask: true, f: t => askWith(who(n.bar), n.tone, t, n.len / 1e6) });
 
   /* always: chords, bass, shaker, and the notes the player does not get */
   for (const h of chart.chords) {
@@ -44,11 +55,11 @@ function bandParts(chart, look, { count = 0, tune = 0 } = {}) {
     tones.forEach((iv, i) => { const midi = 48 + (h.root + iv) % 12; add(h.at, 0, t => { S.note('chord', midi, t + i * 0.012, len * 0.95, 0.16); S.note('pad', midi + 12, t, len - 0.05, 0.045); }); });
     add(h.at, 0, t => S.note('bass', 36 + h.root, t, len * 0.9, 0.16));
 
-    /* 3: strings, close together and never far from the last chord · 2: broken chords */
-    tones.forEach(iv => { const midi = 55 + (h.root + iv - 55 + 120) % 12; add(h.at - 50000, 3, t => guest('str', midi, t, len, 0.13)); });
-    add(h.at - 50000, 3, t => guest('str', 43 + (h.root - 43 + 120) % 12, t, len, 0.12));
+    /* 3: strings, close together and never far from the last chord · 1: broken chords on the marimba, or what the place has */
+    tones.forEach(iv => { const midi = 55 + (h.root + iv - 55 + 120) % 12; add(h.at - 50000, 3, t => guest('str', midi, t, len, 0.17)); });
+    add(h.at - 50000, 3, t => guest('str', 43 + (h.root - 43 + 120) % 12, t, len, 0.15));
     const steps = Math.round(h.beats * 2);
-    for (let k = 0; k < steps; k++) { const midi = 60 + h.root % 12 + tones[[0, 1, 2, 1][k % 4] % tones.length] + (k % 4 === 2 ? 0 : 12 * (k % 8 > 3 ? 1 : 0)); add(us(h.beat + k / 2), 2, t => guest(C.arp, midi, t, sec(h.beat, 0.9), COLOUR_AMP[C.arp] * (k % 2 ? 0.7 : 1))); }
+    for (let k = 0; k < steps; k++) { const midi = 60 + h.root % 12 + tones[[0, 1, 2, 1][k % 4] % tones.length] + (k % 4 === 2 ? 0 : 12 * (k % 8 > 3 ? 1 : 0)); add(us(h.beat + k / 2), 1, t => guest(C.arp, midi, t, sec(h.beat, 0.9), COLOUR_AMP[C.arp] * (k % 2 ? 0.7 : 1))); }
 
     /* 4: tuba on one and three, plucked strings between, the choir above */
     for (let k = 0; k < h.beats; k++) {
@@ -58,17 +69,17 @@ function bandParts(chart, look, { count = 0, tune = 0 } = {}) {
     }
     tones.forEach(iv => { const midi = 64 + (h.root + iv - 64 + 120) % 12; add(h.at - 80000, 4, t => guest('choir', midi, t, len, 0.1)); });
   }
-  for (const n of chart.soft) add(n.at, 0, t => S.note('key', n.tone, t, n.len / 1e6, n.tune ? 0.42 : 0.22));
+  for (const n of chart.soft) if (!n.asked) add(n.at, 0, t => S.note('key', n.tone, t, n.len / 1e6, n.tune ? 0.42 : 0.22));
   if (tune) for (const n of chart.tune) add(n.at, 0, t => S.note('key', n.tone, t, n.len / 1e6, tune));
   for (let b = 0; b < chart.bars * N; b += 0.5) add(us(b), 0, t => S.hit('shaker', t, b % 1 ? 0.09 : 0.05));
 
-  /* 1: the drums, with a turn at the end of every fourth bar */
+  /* 1: and the drums, with a turn at the end of every fourth bar */
   const G = GROOVES[chart.groove] || (N === 3 ? GROOVES.waltz : GROOVES.pop), steps = N * 4;
   for (let bar = 0; bar < chart.bars; bar++) {
     const turn = bar % 4 === 3 && N === 4 && !/lullaby|music box|ballet|taiko/.test(chart.groove), last = bar === chart.bars - 1;
     for (const [name, [row, amp]] of Object.entries(G)) for (let k = 0; k < steps; k++) {
       const c = row[k % row.length]; if (c === '.' || (turn && k >= 12 && name !== 'kick') || (last && k > 0)) continue;
-      const loud = amp * (c === 'o' ? 0.55 : 1);
+      const loud = amp * 1.25 * hush * (c === 'o' ? 0.55 : 1);
       add(us(bar * N + k / 4), 1, name === 'timp' ? t => S.note('timp', 36 + (chart.chords.filter(h => h.at <= us(bar * N + k / 4) + 1).pop().root + 0) % 12, t, 1.1, loud) : t => S.hit(name, t, loud));
     }
     if (turn && !last) [[12, 'tomh'], [13, 'tomh'], [14, 'toml'], [15, 'toml']].forEach(([k, n], i) => add(us(bar * N + k / 4), 1, t => S.hit(n, t, 0.3 + i * 0.05)));

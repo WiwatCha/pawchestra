@@ -5,7 +5,7 @@ test('six places with three songs each, and every place can be reached with the 
   WORLDS.forEach((w, i) => { assert.equal(SONGS.filter(s => s.world === i).length, 3, w.id); assert.ok(w.need <= SONGS.filter(s => s.world < i).length * 3 * 0.7, `${w.id} needs ${w.need}`); });   // on one difficulty alone, without three stars everywhere
 });
 test('every note is a whole microsecond inside the song', () => each((s, c, id) => { for (const n of [...c.notes, ...c.soft]) assert.ok(Number.isInteger(n.at) && n.at >= 0 && n.at < c.endUs, id); }));
-test('no note of the melody is lost: it is tapped, grey, or played by the game', () => each((s, c, id) => {
+test('no note of the melody is lost: it is tapped, grey, or played by the game or by a guest', () => each((s, c, id) => {
   if (!s.notes) return; const want = (s.form || s.notes.split('|').map((_, i) => i)).reduce((n, b) => n + s.notes.split('|')[b].split(' ').filter(w => w[0] !== '-').length, 0);
   assert.equal(c.notes.filter(n => !n.extra && (n.tune || (n.tone && n.lane < 3))).length + c.soft.length, want, id); assert.equal(c.tune.length, want, id);
 }));
@@ -25,11 +25,17 @@ test('a clean round of every song: all notes, all dreams, all apples, all ducks;
   const x = r.result(); assert.equal(x.hit, x.notes, id); assert.equal(x.dreams, x.naps, id); assert.equal(x.eaten, x.pigNotes, id); assert.equal(x.flocks, x.rolls, id); assert.equal(x.level, 4, id);
   assert.ok(x.dogNotes >= 8 && x.pigNotes >= 3 && c.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2)).length >= 8, `${id} dog ${x.dogNotes} pig ${x.pigNotes}`); assert.ok(c.endUs > 26e6 && c.endUs < 60e6, id);
 }));
+test('call and answer: at least four in a song, each asks with the melody, each answer is long enough and nothing else happens in it', () => each((s, c, id) => {
+  const live = createRound(c).state.calls; assert.ok(live.length >= 4, id); assert.equal(live.length, c.naps.length, id);
+  for (const k of live) { assert.ok(c.asked.filter(n => n.bar === k.bar).length >= 1, `${id} bar ${k.bar} asks nothing`); assert.ok(k.to - k.from >= 2200000 && k.to - k.from <= 7000000, `${id} answer ${k.to - k.from}`); assert.ok(k.need < k.notes.length && k.notes.length >= 3, id);
+    assert.ok(k.end < c.bars, `${id} answer in the last bar`); assert.ok(!c.naps.some(b => b > k.bar && b < k.end) && !c.rolls.some(r => r.at >= k.from && r.at < k.to), id); }
+  assert.ok(live[3].to < c.endUs * 0.97 && live[0].from < c.endUs * 0.3, id);
+}));
 test('a harder difficulty is never easier, and never has fewer notes', () => { for (const s of SONGS) { const c = [0, 1, 2].map(d => buildChart(s.id, d)), l = c.map(levelOf), n = c.map(c => c.notes.filter(n => !n.grey).length); assert.ok(l[0] <= l[1] && l[1] <= l[2] && n[0] <= n[1] && n[1] <= n[2], `${s.id} ${l} ${n}`); console.log(s.id.padEnd(12), (c[1].endUs / 1e6).toFixed(0) + 's', 'levels', l.join('/'), 'notes', n.join('/')); } });
 test('guests only where they are announced, one trick at a time', () => each((s, c, id) => {
   const g = WORLDS[s.world].guests; if (!g.includes('frog')) assert.ok(!c.notes.some(n => n.hop != null), id); if (!g.includes('owl')) assert.equal(c.dark.length, 0, id); if (!g.includes('duck')) assert.equal(c.rolls.length, 0, id);
   for (const n of c.notes) if (n.hop != null) assert.ok(n.hop === 3 - n.lane && !n.grey, id);
-  for (const d of c.dark) assert.ok(!c.naps.some(b => c.barAt[b] >= d.start && c.barAt[b] < d.end) && !c.rolls.some(r => r.at >= d.start && r.at < d.end), id);
+  for (const d of c.dark) assert.ok(c.calls.some(k => k.from === d.start && k.to === d.end) && !c.rolls.some(r => r.at >= d.start && r.at < d.end), id);   // the owl darkens an answer, nothing else
   for (const r of c.rolls) { assert.ok(!c.notes.some(n => (n.lane === 1 || n.lane === 2) && n.at >= r.at && n.at < r.at + r.len), `${id} notes under the ducks`); assert.ok(r.need / (r.len / 1e6) < 6, `${id} ${r.need} ducks in ${r.len}`); }
 }));
 test('a song that is played faster is shorter, with the same notes', () => { const a = buildChart('jingle'), b = buildChart('jingle', 1, { rate: 1.15 }); assert.equal(a.notes.length, b.notes.length); assert.ok(Math.abs(a.endUs / b.endUs - 1.15) < 0.001); });

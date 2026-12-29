@@ -3,7 +3,7 @@
 'use strict';
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
 const OWN_WORLD = WORLDS.length;      // the page after the last place: songs opened from a file
-let world = Math.min(OWN_WORLD, store.get('world', 0)), daily = { got: 0, last: '', streak: 0, ...store.get('daily', {}) }, taught = store.get('taught', []);
+let world = Math.min(OWN_WORLD, store.get('world', 0)), daily = { got: 0, last: '', streak: 0, ...store.get('daily', {}) }, taught = store.get('taught', Object.keys(bests).length ? ['dog', 'cat', 'pig', 'fetch'] : []);
 const isOpen = i => cfg.all || i === OWN_WORLD || starTotal() >= WORLDS[i].need, hatOpen = h => cfg.all || starTotal() >= h.need;
 const placeOf = i => WORLDS[i] || { id: 'own', name: 'เพลงของฉัน', look: song && song.own ? song.look : 'lantern', guests: [], say: 'เปิดเพลงที่แกะจาก Lyrichord หรือไฟล์ MIDI แล้วเล่นได้เลย' };
 const songsIn = i => i === OWN_WORLD ? ownSongs() : SONGS.filter(s => s.world === i);
@@ -59,19 +59,19 @@ const wake = () => Sound.ctx && Sound.ctx.state === 'running' ? Promise.resolve(
 function choose(id) { setSong(id, diff); store.set('song', id); store.set('last-' + world, id); showWorld(false); wake().then(() => { if (!R) startPreview(); }); }
 function setDiff(d) { diff = d; store.set('diff', d); if (songsIn(world).some(s => s.id === song.id)) setSong(song.id, d); showWorld(false); if (P) P.chart = chart, startPreview(); }
 function go() { if ($('go').disabled) return; if (!songsIn(world).some(s => s.id === song.id)) return; begin(); }
-/* what is new in this song is explained first, once */
+/* the three friends are learnt while playing (waitFor in game.js); a trick that is new in this song is explained first, once */
 function begin() {
-  const need = ['dog', 'cat', 'pig', 'band'], guests = []; if (chart.rolls.length) guests.push('duck'); if (chart.notes.some(n => n.hop != null)) guests.push('frog'); if (chart.dark.length) guests.push('owl');
-  const fresh = [...need, ...guests].filter(k => !taught.includes(k)); if (fresh.length) return openHow(fresh, true); startRound();
+  const guests = []; if (chart.rolls.length) guests.push('duck'); if (chart.notes.some(n => n.hop != null)) guests.push('frog'); if (chart.dark.length) guests.push('owl');
+  const fresh = guests.filter(k => !taught.includes(k)); if (fresh.length) return openHow(fresh, true); startRound();
 }
 const TEACH = {
-  dog: ['หมาคาบกลับมา', 'แตะตรงมาก หมาเล่นโน้ตถัดไปให้ฟรี'], cat: ['แมวหลับ', 'โน้ตเป็นสีเทาเมื่อไร อย่าแตะช่องกลาง'], pig: ['หมูเคี้ยวช้า', 'แตะแล้วกดค้างไว้จนเคี้ยวหมด'],
-  band: ['วงค่อยๆ เต็ม', 'ยิ่งแตะโดน นักดนตรียิ่งมาเพิ่ม คะแนนยิ่งคูณ'], duck: ['เป็ดข้ามถนน', 'เห็นทางม้าลาย รัวช่องกลางให้ครบฝูง'], frog: ['กบขี่ปลา', 'โน้ตย้ายไปลงช่องที่มีใบบัว'], owl: ['นกฮูกดับไฟ', 'โน้ตหายไปกลางทาง แตะตามจังหวะที่จำได้']
+  line: ['แตะตอนโน้ตถึงเส้น', 'ช่องไหนก็แตะช่องนั้น'], dog: ['หมาคาบกลับมา', 'แตะตรงมาก หมาคาบคะแนนฟรีมาให้'], cat: ['แมวหลับ', 'เห็นผ้าห่มสีม่วง พักช่องกลางก่อน'], pig: ['หมูเคี้ยวช้า', 'แตะแล้วกดค้างไว้จนเคี้ยวหมด'],
+  band: ['ถาม แล้วตอบ', 'แขกเล่นให้ฟัง พอแถบทองมา ตอบให้ไฟครบ แขกจะเข้าวง'], duck: ['เป็ดข้ามถนน', 'เห็นทางม้าลาย รัวช่องกลางให้ครบฝูง'], frog: ['กบขี่ปลา', 'โน้ตย้ายไปลงช่องที่มีใบบัว'], owl: ['นกฮูกดับไฟ', 'โน้ตหายไปกลางทาง แตะตามจังหวะที่จำได้']
 };
 let playNext = false;
 function openHow(list, then) {
-  playNext = then; $('play').textContent = then ? 'เริ่มเล่น' : 'กลับ'; $('howTitle').textContent = list.length < 4 ? 'แขกใหม่ในเพลงนี้' : 'วิธีเล่น'; $('start').dataset.new = list;
-  $('rules').replaceChildren(...list.map(k => { const li = el('li', k), c = document.createElement('canvas'), t = el('div'), say = el('span'); c.width = 48; c.height = 44; const p = c.getContext('2d'); if (k in { dog: 1, cat: 1, pig: 1 }) drawPet(p, { dog: 0, cat: 6, pig: 4 }[k], 0, 0, 0, 1); else p.drawImage(guestPic(k === 'band' ? 'bear' : k, 1), 0, 0); phrases(say, TEACH[k][1]); t.append(el('b', '', TEACH[k][0]), say); li.append(c, t); return li; }));
+  playNext = then; $('play').textContent = then ? 'เริ่มเล่น' : 'กลับ'; $('howTitle').textContent = then ? 'แขกใหม่ในเพลงนี้' : 'วิธีเล่น'; $('start').dataset.new = list;
+  $('rules').replaceChildren(...list.map(k => { const li = el('li', k), c = document.createElement('canvas'), t = el('div'), say = el('span'); c.width = 48; c.height = 44; const p = c.getContext('2d'); if (k === 'line') { const z = 2, t = treat(0); p.fillStyle = COLOR[0] + '44'; p.fillRect(8, 0, 32, 44); p.fillStyle = INK; p.fillRect(8, 32, 32, 3); p.imageSmoothingEnabled = false; p.drawImage(t, 24 - t.width * z / 2 + 1, 32 - t.height * z, t.width * z, t.height * z); } else if (k in { dog: 1, cat: 1, pig: 1 }) drawPet(p, { dog: 0, cat: 6, pig: 4 }[k], 0, 0, 0, 1); else p.drawImage(guestPic(k === 'band' ? 'frog' : k, 1), 0, 0); phrases(say, TEACH[k][1]); t.append(el('b', '', TEACH[k][0]), say); li.append(c, t); return li; }));
   page('start');
 }
 function goOn() { if (!playNext) return openMenu(); taught = [...new Set([...taught, ...$('start').dataset.new.split(',')])]; store.set('taught', taught); startRound(); }
@@ -117,9 +117,9 @@ function drawMenuScene() {
   g.fillStyle = '#150a22'; g.fillRect(0, 0, V.W, V.H); drawPlace(look, glowing, 0, t, beat);
   if (!pets.complete || !pets.naturalWidth) return;
   const fit = v => Math.max(1, Math.floor(v * d) / d), hop = id => { const u = (performance.now() - (pats[id] || -1e9)) / 420; return u < 1 && !calm.matches ? Math.sin(Math.PI * u) : 0; }; spots = [];
-  if (tune) { const z = fit(Math.min(W / 90, H / 130)), foot = H * (H < 520 ? 0.5 : 0.62); g.drawImage(riserPic(1), W / 2 - 23 * z, foot - 3 * z, 46 * z, 12 * z); drawGuest(0, W / 2, foot, z, beat, 1, 0); return tuneDraw(W, foot, z); }
+  if (tune) { const z = fit(Math.min(W / 90, H / 130)), foot = H * (H < 520 ? 0.5 : 0.62); g.drawImage(riserPic(1), W / 2 - 23 * z, foot - 3 * z, 46 * z, 12 * z); drawGuest(0, W / 2, foot, z, beat, 1); return tuneDraw(W, foot, z); }
   const z = fit(Math.min(W / 185, H * 0.74 / 97)), foot = H * 0.965, cx = W / 2, back = foot - 39 * z, gap = Math.min(46 * z, W / 4.15);
-  for (let i = 0; i < 4; i++) { const id = CAST[i].id, x = cx + (i - 1.5) * gap, y = back + (i % 3 ? -5 * z : 0); g.drawImage(riserPic(live ? 1 : 0), x - 23 * z, y - 3 * z, 46 * z, 12 * z); drawGuest(i, x, y - hop(id) * 10 * z, z, live ? beat : 0, 1, 0); spots.push({ id, x, y, w: 20 * z, h: 44 * z }); }
+  for (let i = 0; i < 4; i++) { const id = CAST[i].id, x = cx + (i - 1.5) * gap, y = back + (i % 3 ? -5 * z : 0); g.drawImage(riserPic(live ? 1 : 0), x - 23 * z, y - 3 * z, 46 * z, 12 * z); drawGuest(i, x, y - hop(id) * 10 * z, z, live ? beat : 0, 1); spots.push({ id, x, y, w: 20 * z, h: 44 * z }); }
   for (let k = 0; k < 3; k++) {
     const x = cx + (k - 1) * gap * 1.2, p = calm.matches ? STILL : poseOf(k, beat, null, 60), q = z * 1.25, step = live ? ((Math.floor(beat / 2 * 8 + k * 3) % 8) + 8) % 8 : 0;
     g.globalAlpha = 0.3; g.fillStyle = '#12081c'; g.beginPath(); g.ellipse(x, foot, 14 * q, 3 * q, 0, 0, 7); g.fill(); g.globalAlpha = 1;
@@ -175,7 +175,7 @@ function finish() {
   const title = v.crown ? 'ไม่พลาดเลย!' : v.stars === 3 ? 'สุดยอดวงดนตรี!' : v.home ? 'ถึงบ้านแล้ว!' : R.trip.reach() > 0.7 ? 'อีกนิดเดียว!' : 'ลองอีกทีนะ';
   $('endTitle').textContent = title; $('endSong').textContent = `${song.name} · ${today ? 'เพลงประจำวัน' : DIFFS[diff].name}`; $('endStars').textContent = `ได้ ${v.stars} ดาวจาก 3`;
   $('endBest').textContent = today ? (daily.last === today.day ? `ดาวประจำวันแล้ว${daily.streak > 1 ? ` · ${daily.streak} วันติด` : ''}` : '') : !old ? 'คะแนนแรกของเพลงนี้' : record ? 'สถิติใหม่!' : 'สถิติ ' + old.score.toLocaleString('en'); $('endBest').classList.toggle('new', !today && record && !!old);
-  $('nPerfect').textContent = x.perfect; $('nGood').textContent = x.great + x.fair; $('nMiss').textContent = x.notes - x.hit + v.wrong; $('nCombo').textContent = x.best; $('nFull').textContent = Math.round(x.full * 100) + '%';
+  $('nPerfect').textContent = x.perfect; $('nGood').textContent = x.great + x.fair; $('nMiss').textContent = x.notes - x.hit + v.wrong; $('nCombo').textContent = x.best; $('nFull').textContent = `${x.level}/${RULES.GUESTS}`;
   /* what the new stars open */
   const after = starTotal(), got = need => need > before && need <= after, news = cfg.all ? [] : [...WORLDS.map((w, i) => got(w.need) && [`เปิดเมืองใหม่ ${w.name}`, () => { world = i; store.set('world', i); openMenu(); }]), ...HATS.map(h => got(h.need) && [`ได้${h.name}`, () => openHats(), h.id])].filter(Boolean);
   $('news').replaceChildren(...news.map(([text, f, hat]) => { const b = el('button'); if (hat) { const c = document.createElement('canvas'); c.width = 22; c.height = 18; c.getContext('2d').drawImage(hatPic(hat), 0, 0); b.append(c); } b.append(el('span', '', text)); b.addEventListener('click', f); return b; }));
@@ -184,14 +184,14 @@ function finish() {
 }
 /* one thing to try next, never a list */
 function tipFor(x) {
-  if (!R.trip.home()) return `แตะโดน ${TRIP.PASS * 100}% ขึ้นไป แล้ววงจะเดินถึงบ้าน รอบนี้ ${Math.floor(R.trip.rate() * 100)}%`;
+  if (!R.trip.home()) return `แตะโดน ${TRIP.PASS * 100}% ขึ้นไป แล้ววงจะเดินถึงบ้าน รอบนี้ ${Math.floor(R.trip.rate() * 100)}%${diff && !today ? ` ลองระดับ${DIFFS[diff - 1].name}ก่อนก็ได้` : ''}`;
+  if (x.level < RULES.GUESTS) return `รอบหน้า: พอแถบทองมา แตะให้โดนจนไฟครบ ${CAST[x.level].name}ยังรอเข้าวงอยู่`;
   if (x.flocks < x.rolls) return 'รอบหน้า: ตอนเป็ดข้ามถนน ใช้สองนิ้วสลับกันรัวช่องกลาง';
   if (x.slept < x.naps) return 'รอบหน้า: พอเห็นผ้าห่มสีม่วง ปล่อยมือจากช่องกลางสองช่อง';
-  if ((R.most || 0) < 4) return `รอบหน้า: แตะโดนติดกันให้นานขึ้น ${CAST[R.most || 0].name}รออยู่ข้างเวที`;
-  if (x.dreams < x.naps) return 'ลองดู: ตอนแมวหลับ แตะช่องหมาให้ตรงมากทุกตัว หมาจะเติมโน้ตให้แมวจนเป็นห้องฝัน';
+  if (x.dreams < x.naps) return 'ลองดู: ตอนแมวหลับ แตะช่องหมาให้ตรงมากทุกตัว หมาจะคาบโน้ตมาให้ ไฟติดล่วงหน้า';
   if (x.eaten < x.pigNotes) return 'รอบหน้า: กดช่องหมูค้างไว้จนหางของแอปเปิลหมด';
   if (x.hit < x.notes) return `เหลืออีก ${x.notes - x.hit} ตัวจะไม่พลาดเลย`;
-  return diff < 2 && !today && !song.own ? `ไม่พลาดเลยสักตัว ลอง ${DIFFS[diff + 1].name} ดูไหม` : 'ไม่พลาดเลยสักตัว';
+  return diff < 2 && !today && !song.own ? `ไม่พลาดเลยสักตัว ลองระดับ${DIFFS[diff + 1].name}ดูไหม` : 'ไม่พลาดเลยสักตัว';
 }
 function showSync(x) {
   const off = x && x.hit > 12 ? Math.round(x.median / 1000) : 0, fix = $('syncFix');
@@ -224,7 +224,7 @@ async function sharePicture() {
 /* ---------- buttons, and the start ---------- */
 const PAW = window.PAW = { get R() { return R; }, get chart() { return chart; }, get song() { return song; }, get diff() { return diff; }, get P() { return P; }, setSong, setDiff, choose, begin, goWorld, openMenu, draw, finish, songAt, dailyOf, starTotal, cfg, poster, freeze: null, Sound };   // for tests and the console
 const press1 = (id, f) => $(id).addEventListener('click', f);
-press1('play', goOn); press1('how', () => { stopPreview(); openHow(['dog', 'cat', 'pig', 'band', 'duck', 'frog', 'owl'], false); }); press1('other', openMenu); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', showPicture); press1('keep', sharePicture); press1('toEnd', () => page('end'));
+press1('play', goOn); press1('how', () => { stopPreview(); openHow(['line', 'dog', 'cat', 'pig', 'band', 'duck', 'frog', 'owl'], false); }); press1('other', openMenu); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', showPicture); press1('keep', sharePicture); press1('toEnd', () => page('end'));
 press1('syncMinus', () => setSync(syncMs - 10)); press1('syncPlus', () => setSync(syncMs + 10)); press1('syncFix', e => setSync(syncMs + +e.target.dataset.by));
 press1('prevWorld', () => goWorld(world - 1)); press1('nextWorld', () => goWorld(world + 1)); press1('go', go); press1('daily', playDaily); press1('toHats', () => openHats()); press1('toOptions', openOptions); press1('tuneNow', openTune); press1('tuneAgain', openTune); press1('tuneOk', openMenu);
 for (const b of document.querySelectorAll('.back')) b.addEventListener('click', openMenu);

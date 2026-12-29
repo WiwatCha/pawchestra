@@ -9,7 +9,9 @@ Keys `D` `F` `J` `K`, or touch. `Esc` pauses, `Space` starts.
 - The dog fetches: tap spot on and it plays the next note for you.
 - The cat naps: when its notes turn grey, do not tap the middle lanes.
 - The pig chews slowly: tap and hold.
-- The orchestra: right taps bring in a frog (drums), a duck (flute), an owl (violin) and a bear (tuba). Each one makes notes worth one time more. A slip costs a few right taps.
+- Call and answer: while the cat naps, a guest musician plays the next phrase: a frog (drums), a duck (flute), an owl (violin), then a bear (tuba). The golden bars after it are the answer. Every right tap lights a lamp; with all lamps lit the guest joins the orchestra to the end, plays along, and makes every note worth one time more. If not, it leaves and asks again at the next nap. When all four are in, the whole band asks.
+- A tap that no note was waiting for costs 50 points and one lamp, so tapping everything does not pay.
+- New players learn while playing: the first note of the dog, the cat and the pig waits on the line until it is tapped.
 - Guests with tricks: ducks cross the road (drum on the middle lanes), a frog rides a fish to the lily pad in the other lane, an owl puts out the light half way.
 - Three difficulties, stars, hats, a song of the day, a timing page, a picture to share.
 - Your own songs: open a `.lyrichord` file or a MIDI file. It stays in the browser and is sent nowhere.
@@ -18,8 +20,8 @@ Keys `D` `F` `J` `K`, or touch. `Esc` pauses, `Space` starts.
 
 | File | What it does |
 |---|---|
-| `rules.js` | Judging, points, the orchestra's level, the ducks. No drawing, no sound |
-| `songs.js`, `chart.js` | The songs as text, the places, and how a melody becomes notes for four lanes |
+| `rules.js` | Judging, points, call and answer, the ducks. No drawing, no sound |
+| `songs.js`, `chart.js` | The songs as text, where the guests ask, the places, and how a melody becomes notes for four lanes |
 | `band.js`, `sound.js`, `orch.js` | Who plays what in the orchestra, the sounds |
 | `game.js`, `stage.js`, `guests.js`, `world.js`, `way.js`, `board.js`, `fx.js` | The round and all pictures |
 | `menu.js`, `import.js` | Everything outside a round, songs from files |

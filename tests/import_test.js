@@ -18,6 +18,10 @@ test('three beats, two beats and six beats in a bar', () => { for (const [bpb, N
 test('beats that wander stay beats: no note is lost off the grid', () => {
   const e = song(); e.res.beats = e.res.beats.map((t, i) => +(t + Math.sin(i * 1.7) * 0.04).toFixed(3)); const [s] = parseLyrichord(file([e])), c = ownChart({ id: 'w', ...s }, 1); for (let i = 1; i < c.barAt.length; i++) assert.ok(c.barAt[i] > c.barAt[i - 1]); assert.equal(clean(c).hit, clean(c).notes);
 });
+test('own songs have questions and answers too: at least four in a minute, slow or quick, and ducks only before a question', () => {
+  for (const sec of [0.35, 0.47, 0.6, 0.8, 1]) { const e = song({}, Math.round(110 / sec)); const t = e.res.beats.map((_, i) => +(0.7 + i * sec).toFixed(3)), at = b => t[Math.round((b - 0.7) / 0.6)]; for (const n of e.res.notes) { n.t0 = at(n.t0 - 0.01) + 0.01; n.t1 = n.t0 + sec * 0.8; } e.res.beats = t;
+    const [s] = parseLyrichord(file([e])), c = ownChart({ id: 's' + sec, ...s }, 1), r = createRound(c); assert.ok(r.state.calls.length >= 4, `${sec}: ${r.state.calls.length}`); for (const x of c.rolls) assert.ok(c.naps.includes(x.bar + 1)); assert.equal(clean(c).level, 4, String(sec)); }
+});
 test('files that are not songs say so in Thai', () => { for (const t of ['nonsense', '{}', file([]), file([{ name: 'a', res: { beats: [], chords: [] } }])]) assert.throws(() => parseLyrichord(t), /[ก-๙]/); assert.throws(() => parseMidi(new Uint8Array([1, 2, 3]).buffer), /MIDI/); });
 /* MIDI */
 const vlq = n => { const b = [n & 127]; while ((n >>= 7)) b.unshift(n & 127 | 128); return b; }, u32 = n => [n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255], ch = s => [...s].map(c => c.charCodeAt(0));

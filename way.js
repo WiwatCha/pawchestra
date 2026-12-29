@@ -97,6 +97,12 @@ function wayLand(G) {
   return c;
 }
 
+/* whoever joined the band goes home with it: the frog on the dog, the owl over the cat, the ducks on the pig, and the bear walks behind */
+const RIDES = [0, 2, 1], BACK = [[-7, 25], [-4, 33], [-3, 20]];
+function rider(i, s, now) {
+  if (!R.on[i]) return; const z = Math.max(1, Math.round(s * 0.6 * V.d)) / V.d, [x, y] = BACK[RIDES.indexOf(i)], u = clamp01((now - R.joined[i]) / 420000), up = calm.matches ? 0 : (1 - u) * 14 * s + (i === 2 ? Math.sin(now / 260000) * 2 * s : 0);
+  g.drawImage(guestPic(CAST[i].id, playing(CAST[i].id, chart.beat(now)).f), -24 * z + x * s, -(y * s) - 44 * z - up, 48 * z, 44 * z);
+}
 function drawWay(now) {
   const G = wayGeo(), { s, h } = G, land = wayLand(G), still = calm.matches, W = V.W, snap = v => Math.round(v * V.d) / V.d;
   const groundAt = x => WAY.ground[Math.max(0, Math.min(WAY.ground.length - 1, Math.round(x / s)))] * s;
@@ -108,7 +114,7 @@ function drawWay(now) {
   at(housePic(home ? 1 : 0), hx, hy);
 
   /* the song: a star over the road */
-  if (R && !home) { const x = G.X(paceAt(now)), y = 3 * s + (still ? 0 : Math.sin(ms / 420) * 1.5), low = groundAt(x); g.fillStyle = '#fff3c966'; for (let q = y + 13 * s; q < low - 2; q += 5 * s) g.fillRect(snap(x), snap(q), s, 2 * s); g.globalAlpha = 0.8; g.drawImage(glow(COLOR[0]), x - 16 * s, y - 10 * s, 32 * s, 32 * s); at(starPic(), x - 5 * s, y); }
+  if (R && !home) { const x = G.X(paceAt(now)), y = Math.max(3 * s, lampR() + 7) + (still ? 0 : Math.sin(ms / 420) * 1.5), low = groundAt(x); g.fillStyle = '#fff3c966'; for (let q = y + 13 * s; q < low - 2; q += 5 * s) g.fillRect(snap(x), snap(q), s, 2 * s); g.globalAlpha = 0.8; g.drawImage(glow(COLOR[0]), x - 16 * s, y - 10 * s, 32 * s, 32 * s); at(starPic(), x - 5 * s, y); }
 
   /* the band */
   const lead = G.X(R ? WAY.x : 0), spot = i => lead - i * G.gap * s, ufo = gag && gag.what === 'ufo' ? k : -1;
@@ -116,6 +122,7 @@ function drawWay(now) {
   const back = R && !gag && !home && WAY.v < -0.004, walking = R && !gag && !home && now > 0 && (now < lastNote || Math.abs(WAY.v) > 0.004);
   const middle = spot(1);
   if (ufo > 0.12 && ufo < 0.82) { const y = 20 * s, b = g.createLinearGradient(0, y, 0, h); b.addColorStop(0, '#beffc89e'); b.addColorStop(1, '#beffc81a'); g.fillStyle = b; g.beginPath(); g.moveTo(middle - 12 * s, y); g.lineTo(middle + 12 * s, y); g.lineTo(middle + (G.gap + 23) * s, h); g.lineTo(middle - (G.gap + 23) * s, h); g.fill(); }
+  if (R && R.on[3] && !lift) { const x = spot(3), y = groundAt(x), z = s * 0.9; g.save(); g.translate(snap(x), snap(y + s - (walking && !still ? Math.abs(Math.sin(now / BEAT * Math.PI + 1.5)) * 2 * s : 0))); g.drawImage(guestPic('bear', playing('bear', chart.beat(now)).f), -24 * z, -44 * z, 48 * z, 44 * z); g.restore(); }
   for (let i = 2; i >= 0; i--) {
     const who = ORDER[i], hit = gag && gag.who === who && !still, x = spot(i), y = groundAt(x);
     let dy = home && !still ? -Math.abs(Math.sin(ms / 190 + i * 0.9)) * 7 * s : walking && !still ? -Math.abs(Math.sin(now / BEAT * Math.PI + i * 0.5)) * 2 * s : 0, turn = 0, cut = false, sy = 1;
@@ -130,7 +137,7 @@ function drawWay(now) {
     const beat = chart.beat(now) / 2, step = still || !(walking || lift || hit) ? 0 : (((Math.floor((back ? -beat : beat) * 8) + i * 3) % 8) + 8) % 8;   // steps run backwards while they are pushed back
     g.save(); if (cut) { g.beginPath(); g.rect(x - 30 * s, -9, 60 * s, y + 9 + 3 * s); g.clip(); }
     g.translate(snap(x), snap(y + s + dy)); if (turn) { g.translate(0, -16 * s); g.rotate(turn); g.translate(0, 16 * s); } g.scale(1, sy);
-    drawPet(g, who * 2 + 1, step, -24 * s, -44 * s, s);
+    drawPet(g, who * 2 + 1, step, -24 * s, -44 * s, s); if (R) rider(RIDES[who], s, now);
     g.restore();
     if (hit && gag.what === 'peel') at(peelPic(), x - 6 * s - k * 16 * s, y - 6 * s - Math.sin(Math.PI * Math.min(1, k * 1.6)) * 10 * s, s, 1 - Math.max(0, k - 0.8) * 5);
   }

@@ -1,4 +1,4 @@
-/* The first song: our own 16 bar passage (C, 96 BPM) from the first game, with two closing bars.
+/* The first song: our own 16 bar passage (C, 96 BPM) from the first game, with four closing bars.
    dog: beats · cat: [beat, tone, 'L' or 'H'] · pig: [beat, beats held] · grey: [beat, tone, lane] the sleeping cat's notes
    soft: [beat, tone, beats] melody the game plays quietly by itself · chords: [root, minor, beats]
    Never more than two fingers at once, so two thumbs are enough on a phone (tests/rules_test.js checks it). */
@@ -20,6 +20,8 @@ const BARS = [
   { pig: [[0, 2]], cat: [[1, 60, 'L'], [1.5, 62, 'H']], dog: [2, 3], soft: [[0, 64, 1], [2, 64, 1], [3, 67, 1]], chords: [[9, 1, 4]] },
   { nap: true, dog: [0, 1, 2], pig: [[0, 3]], grey: [[0, 65, 'H'], [1, 64, 'H'], [2, 62, 'L'], [3, 60, 'L']], chords: [[7, 0, 2], [0, 0, 2]] },
   { dog: [0, 2], cat: [[0, 65, 'L'], [1, 69, 'H'], [2, 67, 'L'], [3, 71, 'H']], chords: [[5, 0, 2], [7, 0, 2]] },
+  { pig: [[0, 2]], cat: [[1, 72, 'H'], [2, 69, 'L']], dog: [3], soft: [[0, 64, 1], [3, 67, 1]], chords: [[9, 1, 4]] },
+  { dog: [0, 2], cat: [[0, 67, 'L'], [1, 69, 'H'], [1.5, 71, 'H'], [2, 74, 'L']], chords: [[7, 0, 4]] },
   { cat: [[0, 72, 'H']], pig: [[0, 3]], dog: [2], chords: [[0, 0, 4]] }
 ];
 /* the melody, chords and clock, in the form songs.js works with */

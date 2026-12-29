@@ -1,5 +1,5 @@
 /* Who is on stage: the guest musicians beside the lanes (or in a row above them on a narrow screen), the hats,
-   and the three tricks of the guests: the ducks' crossing, the frog that rides a note over to another lane, the owl that puts the lights out.
+   the lamps along the front of the stage, and the three tricks of the guests: the ducks' crossing, the frog that rides a note over to another lane, the owl that puts the lights out.
    Everything is worked out from the song time, like the rest of the picture. */
 'use strict';
 /* ---------- hats, earned with stars ---------- */
@@ -54,23 +54,22 @@ function playing(id, beat) {
   if (id === 'owl') return { f: Math.floor(b) % 2, up: 0, flat: 0.03 * Math.cos(b * Math.PI * 2), tilt: Math.sin(b * Math.PI) * 0.05 };
   return { f: q < 0.45 ? 1 : 0, up: 0, flat: 0.08 * Math.max(0, 1 - q * 3), tilt: Math.sin(b * Math.PI / 2) * 0.04 };
 }
-/* i: which guest · foot: where it stands · z: dots · on: 0 silhouette to 1 there · fill: how close it is to joining · hop: 0 to 1, the jump when it arrives */
-function drawGuest(i, x, foot, z, beat, on, fill, hop = 1) {
+/* i: which guest · foot: where it stands · z: dots · on: 0 silhouette to 1 there · hop: 0 to 1, the jump when it arrives or plays a note */
+function drawGuest(i, x, foot, z, beat, on, hop = 1) {
   const id = CAST[i].id, m = on > 0 ? playing(id, beat) : { f: 0, up: 0, flat: 0, tilt: 0 }, w = 48 * z, h = 44 * z, snap = v => Math.round(v * V.d) / V.d, up = (m.up + (hop < 1 && !calm.matches ? Math.sin(Math.PI * hop) * 16 : 0)) * z;
   g.save(); g.translate(snap(x), snap(foot - up)); g.rotate(m.tilt); g.scale(1 + m.flat, 1 - m.flat);
-  if (on < 1) {
-    g.globalAlpha = 0.75 * (1 - on); g.drawImage(shadowPic(id), -w / 2, -h, w, h);
-    if (fill > 0) { const n = Math.round(44 * Math.min(1, fill)); g.globalAlpha = 0.95 * (1 - on); g.drawImage(guestPic(id, 0), 0, 44 - n, 48, n, -w / 2, -n * z, w, n * z); }
-  }
+  if (on < 1) { g.globalAlpha = 0.75 * (1 - on); g.drawImage(shadowPic(id), -w / 2, -h, w, h); }
   if (on > 0) { g.globalAlpha = on; g.drawImage(guestPic(id, m.f), -w / 2, -h, w, h); }
   g.globalAlpha = 1; g.restore();
 }
 /* what the stage is doing for guest i at this moment */
 function guestNow(i, now, S) {
-  const on = R.on[i], u = on ? smooth((now - R.joined[i]) / 220000) : 1 - smooth((now - R.left[i]) / 420000), fill = i === S.level ? S.energy * RULES.SECTIONS - S.level : 0;
-  return { on: u, fill, hop: on ? clamp01((now - R.joined[i]) / 480000) : 1, fresh: on ? Math.max(0, 1 - (now - R.joined[i]) / 900000) : 0 };
+  const on = R.on[i], c = R.round.asking(), here = !on && c && c.who === i && c.state === 'answering';   // it asked, and now it listens from its place
+  if (here) return { on: smooth((now - c.from) / 260000), lit: 0, hop: clamp01((now - c.from) / 420000), fresh: 0, calm: true };
+  const u = on ? 1 : R.done && R.done.call.who === i && R.done.call.state === 'left' ? 1 - smooth((now - R.done.at) / 420000) : 0;
+  return { on: u, lit: on ? 1 : 0, hop: on ? clamp01((now - R.joined[i]) / 480000) : 1, fresh: on ? Math.max(0, 1 - (now - R.joined[i]) / 900000) : 0, calm: !on };
 }
-/* beside the lanes: two on each side, on risers. The next one to come fills up with colour */
+/* beside the lanes: two on each side, on risers */
 const SEATS = [[-1, 0.7], [1, 0.3], [-1, 0.27], [1, 0.73]];
 function stageZoom() { return Math.max(1, Math.floor(Math.min(SC.px * 1.3, V.x / 2 / 45, V.sh * 0.27 / 44) * V.d) / V.d); }
 function drawStage(now, S) {
@@ -78,17 +77,17 @@ function drawStage(now, S) {
   [3, 2, 1, 0].forEach(i => {
     const [side, u] = SEATS[i], back = i > 1, x = side < 0 ? V.x * u : V.W - V.x + V.x * u, y = foot - 9 * z - (back ? 9 * z : 0), a = guestNow(i, now, S);
     if (back) { g.fillStyle = '#2a1420'; g.fillRect(x - 21 * z, y + 8 * z, 42 * z, 12 * z); }
-    g.drawImage(riserPic(a.on > 0.5 ? 1 : 0), x - 23 * z, y - 3 * z, 46 * z, 12 * z);
-    if (a.on > 0) { g.globalAlpha = a.on * (0.5 + 0.5 * a.fresh); g.drawImage(glow(COLOR[0]), x - 38 * z, y - 52 * z, 76 * z, 62 * z); g.globalAlpha = 1; }
-    drawGuest(i, x, y, z, beat, a.on, a.fill, a.hop);
+    g.drawImage(riserPic(a.lit), x - 23 * z, y - 3 * z, 46 * z, 12 * z);
+    if (a.lit) { g.globalAlpha = 0.5 + 0.5 * a.fresh; g.drawImage(glow(COLOR[0]), x - 38 * z, y - 52 * z, 76 * z, 62 * z); g.globalAlpha = 1; }
+    drawGuest(i, x, y, z, a.calm ? 0 : beat, a.on, a.hop);
     if (a.fresh > 0 && !calm.matches) for (let j = 0; j < 12; j++) { const e = 1 - a.fresh ** 2, an = j / 12 * 6.283; pixelStar(x + Math.cos(an) * 30 * z * e, y - 24 * z + Math.sin(an) * 24 * z * e, a.fresh > 0.5 ? 2 : 1, Math.max(2, z), j % 2 ? FX.GOLD : INK); }
   });
 }
 /* a narrow screen: the four sit in a row above the lanes */
 function drawFaces(now, S) {
-  const z = Math.max(1, Math.floor((V.top - 50) / 45)), beat = chart.beat(now), foot = V.top - 1;
+  const z = V.face, beat = chart.beat(now), foot = V.top - 1;
   g.fillStyle = '#0b0614'; g.globalAlpha = 0.45; g.fillRect(0, 0, V.W, V.top); g.globalAlpha = 1;
-  for (let i = 0; i < 4; i++) { const a = guestNow(i, now, S), x = mid(i); if (a.on > 0) { g.globalAlpha = a.on * (0.4 + 0.6 * a.fresh); g.drawImage(glow(COLOR[0]), x - 32 * z, foot - 44 * z, 64 * z, 48 * z); g.globalAlpha = 1; } drawGuest(i, x, foot, z, beat, a.on, a.fill, a.hop); }
+  for (let i = 0; i < 4; i++) { const a = guestNow(i, now, S), x = mid(i); if (a.lit) { g.globalAlpha = 0.4 + 0.6 * a.fresh; g.drawImage(glow(COLOR[0]), x - 32 * z, foot - 44 * z, 64 * z, 48 * z); g.globalAlpha = 1; } drawGuest(i, x, foot, z, a.calm ? 0 : beat, a.on, a.hop); }
   const l = g.createLinearGradient(0, 0, V.W, 0); l.addColorStop(0, '#a8683c'); l.addColorStop(0.5, '#ffcf8a'); l.addColorStop(1, '#a8683c'); g.fillStyle = l; g.fillRect(0, V.top - 2, V.W, 3);
 }
 /* the edges of the lanes glow more with every guest, and breathe with the beat */
@@ -97,13 +96,55 @@ function drawEdges(now, S) {
   for (const side of [0, 1]) { const x = V.x + side * V.w, l = g.createLinearGradient(side ? x - w : x, 0, side ? x : x + w, 0); l.addColorStop(side, '#ffd76a'); l.addColorStop(1 - side, '#ffb45400'); g.globalAlpha = a; g.fillStyle = l; g.fillRect(side ? x - w : x, V.top, w, V.line - V.top); }
   g.globalAlpha = 1;
 }
+/* the lamps along the front of the stage: how many right taps the guest still waits for, or how many ducks are still to cross */
+function lampsNow(now, S) {
+  const x = S.rolls.find(x => now > x.at - BEAT * 2 && now < x.at + x.len + 400000); if (x) return { need: x.need, lit: Math.min(x.count, x.need), show: Math.min(smooth((now - x.at + BEAT * 2) / 250000), smooth((x.at + x.len + 400000 - now) / 250000)), pop: R.runners.length ? R.runners[R.runners.length - 1].at : -1e12, up: true, full: x.count >= x.need };
+  const c = R.round.asking(); if (c) return { need: c.need, lit: c.lit, show: smooth((now - c.nap.start) / 250000), pop: R.lamp, up: R.lampBy > 0 };
+  const d = R.done, t = d && now - d.at; if (!d || t > 1100000) return null; const won = d.call.state === 'joined'; return { need: d.call.need, lit: d.call.lit, show: 1 - smooth((t - (won ? 700000 : 200000)) / 300000), pop: d.at, up: won, full: won };
+}
+const lampR = () => Math.round(Math.max(6, Math.min(V.lane * 0.085, 13)));
+function drawLamps(now, S) {
+  const L = lampsNow(now, S); if (!L || L.show <= 0) return; const r = lampR(), step = Math.min(V.w * 0.9 / L.need, r * 3.4), y = V.floor + 1, u = clamp01((now - L.pop) / 260000), px = Math.max(1, Math.round(r / 5));
+  g.globalAlpha = L.show; g.fillStyle = '#12081cee'; g.beginPath(); g.roundRect(V.x + V.w / 2 - step * L.need / 2 - r * 0.6, y - r - 4, step * L.need + r * 1.2, r * 2 + 8, r + 4); g.fill();
+  for (let i = 0; i < L.need; i++) {
+    const x = V.x + V.w / 2 + (i - (L.need - 1) / 2) * step, on = i < L.lit, fresh = !calm.matches && (L.full ? 1 : (L.up ? i === L.lit - 1 : i === L.lit) ? 1 : 0) * (1 - u), R0 = r * (1 + (on ? 0.5 : -0.3) * fresh);
+    if (on) { g.globalAlpha = L.show * (0.75 + 0.25 * fresh); g.drawImage(glow(FX.GOLD), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); g.globalAlpha = L.show; }
+    const l = g.createLinearGradient(0, y - R0, 0, y + R0); l.addColorStop(0, on ? '#fffbe0' : '#5a4a72'); l.addColorStop(1, on ? '#ffb93c' : '#2c2140'); g.fillStyle = l; g.beginPath(); g.arc(x, y, R0, 0, 7); g.fill();
+    g.fillStyle = on ? '#ffffff' : '#8c7ba8'; g.fillRect(Math.round(x - R0 * 0.45), Math.round(y - R0 * 0.55), px * 2, px);
+  }
+  g.globalAlpha = 1;
+}
+/* the bars of the answer: gold along both sides, so it is seen coming */
+const answering = n => R.round.state.calls.some(c => c.bar === n.asked && c.state !== 'joined' && c.state !== 'left');
+function drawAnswer(now, S) {
+  for (const c of S.calls) {
+    if (c.state === 'joined' || c.state === 'left' || c.from > now + LOOK || c.to < now) continue; const y0 = Math.max(V.top, yAt(c.to, now)), y1 = Math.min(V.line, yAt(c.from, now)); if (y1 <= y0) continue;
+    g.fillStyle = '#ffd76a14'; g.fillRect(V.x, y0, V.w, y1 - y0); g.fillStyle = '#ffd76acc'; const w = Math.max(3, Math.round(V.lane * 0.035)); g.fillRect(V.x, y0, w, y1 - y0); g.fillRect(V.x + V.w - w, y0, w, y1 - y0);
+  }
+}
+/* what the guest plays: small notes in its own colour, nothing like something to tap. The dog's paw is on the ones it brings */
+const inked = (r, color, at) => { for (const [x, y, w, h] of at) r('#160c26', x - 1, y - 1, w + 2, h + 2); for (const [x, y, w, h] of at) r(color, x, y, w, h); };
+const askedPic = color => pix('asked' + color, 14, 15, r => { inked(r, color, [[4, 1, 9, 3], [4, 4, 2, 7], [11, 4, 2, 6], [1, 10, 5, 4], [8, 9, 5, 4]]); r('#ffffffaa', 5, 2, 6, 1); r('#ffffffaa', 2, 11, 2, 1); r('#ffffffaa', 9, 10, 2, 1); });
+const pawPic = () => pix('paw', 11, 10, r => inked(r, '#ffb454', [[1, 3, 2, 2], [3, 1, 2, 2], [6, 1, 2, 2], [8, 3, 2, 2], [3, 5, 5, 3], [4, 4, 3, 5]]));
+function drawAsked(n, now) {
+  if (n.at < now) return; const S = R.round.state, c = S.calls.find(c => c.bar === n.bar), who = c ? c.who < 0 ? S.level : c.who : 9, nap = S.naps.find(x => x.bar === n.bar); if (nap && nap.state === 'woken' && !c) return;
+  const p = askedPic(who < 4 ? CAST[who].color : c ? FX.GOLD : '#a7a0bd'), z = Math.max(1, Math.round(noteZoom() * 0.8 * V.d)) / V.d, x = mid(n.lane), y = yAt(n.at, now); g.globalAlpha = 0.9; g.drawImage(p, x - p.width * z / 2, y - p.height * z, p.width * z, p.height * z);
+  if (n.filled) { const q = pawPic(); g.globalAlpha = 1; g.drawImage(q, x + p.width * z * 0.25, y - p.height * z * 1.25, q.width * z, q.height * z); } g.globalAlpha = 1;
+}
+/* a new player's first note stands on the line: its pad calls for the tap */
+function drawWait() {
+  const n = R.wait, x = mid(n.lane), t = performance.now() / 1000, q = calm.matches ? 0.5 : Math.abs(Math.sin(t * 4)), col = COLOR[animalOf(n.lane)], h = V.pad - 16, size = Math.min(40, V.lane * 0.3);
+  g.globalAlpha = 0.25 + 0.45 * q; g.fillStyle = col; g.beginPath(); g.roundRect(x - V.lane / 2 + 5, V.line + 8, V.lane - 10, h, 18); g.fill(); g.globalAlpha = 1; g.strokeStyle = INK; g.lineWidth = 3 + 2 * q; g.stroke();
+  const text = hasKeys ? 'DFJK'[n.lane] : 'แตะ!', y = V.line + 14 + size * 0.6 + q * 5; g.font = `700 ${size * (hasKeys ? 1.3 : 1)}px Bai,sans-serif`; g.lineJoin = 'round'; g.lineWidth = size * 0.24; g.strokeStyle = '#190c28'; g.strokeText(text, x, y); g.fillStyle = INK; g.fillText(text, x, y);
+}
 /* what the rules say about guests and ducks. true: it was one of these */
 function stageEvent(e, now) {
   if (e.type === 'level') {
-    for (let i = 0; i < 4; i++) { const on = i < e.level; if (on !== R.on[i]) { R.on[i] = on; (on ? R.joined : R.left)[i] = now; } }
+    const i = e.level - 1; R.on[i] = true; R.joined[i] = now; R.done = { call: e.call, at: now };
     if (chart.clip) Sound.opened(e.level);
-    R.most = Math.max(R.most || 0, e.level); R.fullAt = e.level === 4 ? Math.ceil(chart.beat(now)) : null;
-    if (e.level > e.from) { tell(CAST[e.level - 1].join, 'join', 5); Sound.asBand(() => bandJoin(e.level, chart, now, Sound.now() + 0.02)); if (e.level === 4) { Sound.asBand(() => Sound.sample('crowd', 'cheer1', Sound.now() + 0.1, 0.16)); for (let i = 0; i < 4; i++) show('party', i, now); } }
+    R.most = e.level; R.fullAt = e.level === 4 ? Math.ceil(chart.beat(now)) : null;
+    tell(CAST[i].join, i, 5); Sound.asBand(() => { bandJoin(e.level, chart, now, Sound.now() + 0.02); Sound.sample('crowd', ['clapfew', 'clapfew', 'clapmany', 'cheer1'][i], Sound.now() + 0.05, [0.14, 0.17, 0.17, 0.2][i]); });
+    for (let l = 0; l < 4; l++) { show('party', l, now); if (l < 3) jump(l, now, 1.1, true); }
     return true;
   }
   if (e.type === 'duck') { if (!e.over) R.runners.push({ at: now, k: e.roll.count, lane: e.lane }); jump(1, now, 0.45); return true; }
@@ -132,8 +173,8 @@ function drawOwlDark(now) {
     const a = Math.min(smooth((now - d.start + LOOK * 0.5) / 400000), smooth((d.end - now) / 300000)); if (a <= 0) continue;
     const y0 = V.top + (V.line - V.top) * 0.34, l = g.createLinearGradient(0, y0, 0, V.line); l.addColorStop(0, '#02030a00'); l.addColorStop(0.35, '#02030add'); l.addColorStop(1, '#02030aee');
     g.globalAlpha = a; g.fillStyle = l; g.fillRect(V.x, y0, V.w, V.line - y0);
-    /* two eyes in the dark, that shut for a moment on every other beat */
-    const s = Math.max(2, Math.round(V.lane / 34)), cx = V.x + V.w / 2, cy = Math.round(V.top + (V.line - V.top) * 0.66), q = ((chart.beat(now) % 2) + 2) % 2, shut = !calm.matches && q > 1.72 ? 0.15 : 1; g.globalAlpha = a * 0.34;
+    /* two eyes where the dark begins, between the cat's lanes, that shut for a moment on every other beat */
+    const s = Math.max(1, Math.round(V.lane / 60)), cx = V.x + V.w / 2, cy = Math.round(y0 + s * 9), q = ((chart.beat(now) % 2) + 2) % 2, shut = !calm.matches && q > 1.72 ? 0.15 : 1; g.globalAlpha = a * 0.34;
     for (const k of [-1, 1]) { const x = cx + k * 9 * s; g.drawImage(glow('#ffd76a'), x - 12 * s, cy - 12 * s, 24 * s, 24 * s); g.fillStyle = '#ffe27a'; for (let j = -5; j <= 5; j++) { const w = Math.round(Math.sqrt(30 - j * j)) * 2; if (Math.abs(j) <= 5 * shut) g.fillRect(x - w / 2 * s, cy + j * s, w * s, s); } if (shut === 1) { g.fillStyle = '#1c1838'; g.fillRect(x - 2 * s, cy - 2 * s, 4 * s, 5 * s); } }
     g.globalAlpha = 1;
   }
@@ -148,14 +189,11 @@ function drawCrossing(x, now) {
   for (let i = 0; i < bars; i++) { g.fillStyle = i % 2 ? '#4a4660' : '#d9d6e6'; g.globalAlpha = 0.85; g.fillRect(left + i * each + each * 0.12, top, each * 0.76, foot - top); }
   g.globalAlpha = 1; const l = g.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, '#1b102400'); l.addColorStop(1, '#1b1024aa'); g.fillStyle = l; g.fillRect(left, y0, w, y1 - y0); g.restore();
   /* mother goes first; the ones still to cross wait behind her */
-  const z = Math.max(1, Math.round(Math.min(V.lane * 0.4 / 18, 4) * V.d) / V.d), beat = chart.beat(now), rest = Math.max(0, x.need - x.count), cx = V.x + V.w / 2, on = now >= x.at - RULES.ROLL_EARLY, base = Math.min(foot, V.line) - 6;
+  const z = Math.max(1, Math.round(Math.min(V.lane * 0.4 / 18, 4) * V.d) / V.d), beat = chart.beat(now), rest = Math.max(0, x.need - x.count), cx = V.x + V.w / 2, base = Math.min(foot, V.line) - 6;
   g.save(); g.beginPath(); g.rect(left, V.top, w, V.line - V.top); g.clip();
   const m = guestPic('duck', Math.floor(beat * 2) % 2 ? 1 : 0), mz = z * 1.15, step = calm.matches ? 0 : Math.abs(Math.sin(beat * Math.PI * 2)) * 3 * z; g.drawImage(m, cx - m.width * mz / 2, base - m.height * mz - step, m.width * mz, m.height * mz);
   for (let i = 0; i < Math.min(rest, 9); i++) { const p = ducklingPic((Math.floor(beat * 4) + i) % 2 ? 1 : 0), col = i % 3, row = Math.floor(i / 3), bx = cx + (col - 1) * 20 * z + (row % 2 ? 6 * z : 0), by = base - (52 + row * 16) * z - (calm.matches ? 0 : Math.abs(Math.sin((beat + i * 0.2) * Math.PI)) * 3 * z); g.drawImage(p, bx - 9 * z, by - 17 * z, 18 * z, 17 * z); }
   g.restore();
-  if (on || x.at - now < BEAT * 2) {   // how many are left, on the zebra itself
-    const text = !on ? 'เตรียมรัว' : rest ? String(rest) : 'ครบ!', size = Math.min(V.lane * (on && rest ? 0.62 : 0.36), 90), y = V.top + (V.line - V.top) * 0.44; g.font = `700 ${size}px Bai,sans-serif`; g.lineJoin = 'round'; g.lineWidth = size * 0.2; g.strokeStyle = '#1b1024'; g.strokeText(text, cx, y); g.fillStyle = rest ? '#fff3b0' : FX.MINT; g.fillText(text, cx, y);
-  }
 }
 /* for every tap one duckling hops over the line */
 function drawRunners(now) {

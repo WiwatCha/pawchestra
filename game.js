@@ -45,19 +45,20 @@ async function startRound() {
   if (chart.clip) { starting = true; problem('กำลังเปิดเสียงเพลง'); try { await Sound.tape(chart.clip); } catch { chart.clip = null; } starting = false; }
   problem('');
   stopPreview(); Sound.newBus(); Sound.wet((COLOURS[song.look] || {}).wet || 0.16);
-  BEAT = chart.beatUs; const count = chart.beats === 3 ? 3 : rounds++ ? 3 : 4, t0 = Sound.now() + 0.25 + count * BEAT / 1e6;
-  R = { round: createRound(chart), trip: createTrip(BEAT), catches: [null, null], t0, zeroMs: Sound.heardMs(t0), clocks: [], settleUntil: -BEAT / 2, locked: false, over: false, paused: false, frozen: 0, todo: [], held: {}, sounds: {}, echoes: new Map(),
-    words: [], fx: [], run: 0, bad: [-1e9, -1e9, -1e9, -1e9], flash: [-1e9, -1e9, -1e9, -1e9], purr: null, dream: -1e12, dreamEnd: -1e12, oops: [-1e9, -1e9, -1e9], jumps: [null, null, null], cheer: 0, woke: -1e12, story: 0,
-    joined: [-1e12, -1e12, -1e12, -1e12], left: [-1e12, -1e12, -1e12, -1e12], on: [false, false, false, false], fullAt: null, light: 0, shake: -1e12, runners: [] };
-  wayStart(); planBand(count);
+  /* counted in up to the first tap: the empty beats many songs begin with are part of it */
+  BEAT = chart.beatUs; const want = chart.beats === 3 || rounds++ ? 3 : 4, first = Math.min(...chart.notes.filter(n => !n.grey).map(n => n.at), ...chart.rolls.map(x => x.at)), lead = Math.min(want, Math.floor(chart.beat(first) + 1e-6)), count = want - lead, t0 = Sound.now() + 0.25 + count * BEAT / 1e6;
+  R = { round: createRound(chart), trip: createTrip(BEAT), catches: [null, null], t0, zeroMs: Sound.heardMs(t0), clocks: [], settleUntil: first - BEAT / 2, first, locked: false, wait: null, over: false, paused: false, frozen: 0, todo: [], held: {}, sounds: {}, echoes: new Map(),
+    words: [], fx: [], run: 0, bad: [-1e9, -1e9, -1e9, -1e9], flash: [-1e9, -1e9, -1e9, -1e9], purr: null, dream: -1e12, dreamEnd: -1e12, oops: [-1e9, -1e9, -1e9], jumps: [null, null, null], cheer: 0, woke: -1e12, lamp: -1e12, ring: -1e12, over4: null, story: 0,
+    joined: [-1e12, -1e12, -1e12, -1e12], left: [-1e12, -1e12, -1e12, -1e12], on: [false, false, false, false], fullAt: null, light: 0, done: null, shake: -1e12, runners: [] };
+  wayStart(); planBand(count, lead);
   ARC.x = null; page('hud');
   document.activeElement && document.activeElement.blur();
-  showScore(); tell('');
+  showScore(); tell(''); if (!taught.includes('dog') && !taught.includes('cat')) tell('แตะตอนโน้ตถึงเส้น', '', 9);
 }
 /* the band under the player: it goes on whatever is missed, but only with the musicians who are on stage */
-function planBand(count) {
+function planBand(count, lead) {
   if (chart.clip) { R.todo = bandParts({ ...chart, chords: [], soft: [], tune: [], bars: 0, endUs: 9e15 }, song.look, { count }).filter(x => x.us < 0); Sound.clip(chart.clip, R.t0, 0); return; }
-  R.todo = bandParts(chart, song.look, { count });
+  R.todo = bandParts(chart, song.look, { count, lead, who: bar => { const s = R.round.state, c = s.calls.find(c => c.bar === bar); return c && c.who >= 0 ? c.who : s.level; } });
 }
 function feedBand() {
   const until = Sound.now() + 0.35;
@@ -71,7 +72,7 @@ function leave() { if (R && !R.over) openMenu(); }
 /* a pause stops the audio clock itself, so every sound already planned keeps its place in the song */
 function pause() {
   if (!R || R.over) return;
-  clearTimeout(R.waking);
+  clearTimeout(R.waking); if (R.wait) { R.wait = null; R.paused = true; }
   if (!R.paused) {
     const ms = performance.now();
     fingers.clear(); keysDown.clear();
@@ -93,13 +94,24 @@ function resume() {
   };
   count();
 }
+/* a new player's first dog, cat and pig note waits on the line until it is tapped: everything else stands still, like in a pause */
+const KINDS = ['dog', 'cat', 'pig'], knows = k => taught.includes(k), learn = k => { if (!knows(k)) { taught.push(k); store.set('taught', taught); } };
+function waitFor(now) {
+  const n = R.round.state.notes.find(n => !n.grey && n.state === 'open' && n.at <= now && !knows(KINDS[animalOf(n.lane)])); if (!n) return false;
+  R.wait = n; R.frozen = n.at; R.paused = true; Sound.ctx.suspend();
+  const key = `กด ${'DFJK'[n.lane]}`; tell(hasKeys ? (n.hold ? `${key} ค้างไว้|จนหมูเคี้ยวหมด` : `โน้ตถึงเส้นแล้ว ${key}`) : n.hold ? 'แตะช่องหมูค้างไว้|จนเคี้ยวหมด' : `โน้ตถึงเส้นแล้ว แตะช่อง${['หมา', 'แมว'][animalOf(n.lane)]}`, '', 9); return true;
+}
+async function goFrom(n) {
+  const round = R; R.wait = null; if (!await Sound.unlock() || R !== round || R.over) return void (R === round && (R.wait = n));
+  R.clocks = []; R.locked = false; R.settleUntil = n.at + 400000; R.zeroMs = Sound.heardMs(R.t0); R.paused = false; R.story = 0; tell(''); press(n.lane, 0, n.at);
+}
 function problem(text) { $('problem').textContent = text; $('problem').hidden = !text; }
 
 /* ---------- taps ---------- */
-function press(lane, ms) {
-  if (!R || R.over || R.paused) return;
-  const us = inputAt(ms), x = R.round.press(lane, us);
-  if (songAt(ms) > -BEAT) R.flash[lane] = songAt(performance.now());
+function press(lane, ms, at) {
+  if (!R || R.over) return; if (R.wait) { if (lane === R.wait.lane) goFrom(R.wait); return; } if (R.paused) return;
+  const us = at == null ? inputAt(ms) : at, x = R.round.press(lane, us);
+  R.flash[lane] = songAt(performance.now());
   const now = Sound.now();
   if (x.kind === 'hit') {
     const n = x.note;
@@ -109,6 +121,7 @@ function press(lane, ms) {
     if (cfg.buzz && navigator.vibrate) navigator.vibrate(x.grade === 'perfect' ? 12 : 6);
   } else if (x.kind === 'duck') { const k = x.roll.count - 1; Sound.hit('wood', now, 0.5); if (!x.over) Sound.note('mar', x.roll.tones[k % x.roll.tones.length], now, 0.4, 0.55); }
   else if (x.kind === 'extra') Sound.hit('hat', now, 0.12);
+  else if (x.kind === 'free') Sound.hit('stick', now, 0.2);   // warming up
   events();
 }
 function release(lane, ms) {
@@ -119,7 +132,7 @@ function release(lane, ms) {
 const fingers = new Map();
 canvas.addEventListener('pointerdown', e => {
   if (!R) return menuTouch(e);
-  if (R.over || R.paused) return;
+  if (R.over || (R.paused && !R.wait)) return;
   const lane = laneAt(e.clientX); if (lane == null) return;
   e.preventDefault(); fingers.set(e.pointerId, lane); R.held[lane] = true; press(lane, e.timeStamp);
 });
@@ -130,9 +143,9 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
 const keysDown = new Set();
 addEventListener('keydown', e => {
   if (!R || R.over) return menuKey(e);
-  if (e.code === 'Escape' && !e.repeat) return R.paused ? resume() : pause();
-  if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && R.paused && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); return resume(); }   // Space does nothing during a song
-  const lane = KEYS[e.code]; if (lane == null || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !R || R.over || R.paused) return;
+  if (e.code === 'Escape' && !e.repeat) return R.paused && !R.wait ? resume() : pause();
+  if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && R.paused && !R.wait && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); return resume(); }   // Space does nothing during a song
+  const lane = KEYS[e.code]; if (lane == null || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !R || R.over || (R.paused && !R.wait)) return;
   e.preventDefault(); keysDown.add(e.code); R.held[lane] = true; press(lane, e.timeStamp);
 });
 addEventListener('keyup', e => { if (keysDown.delete(e.code)) letGo(KEYS[e.code], e.timeStamp); });
@@ -152,7 +165,7 @@ function events() {
   let list; while ((list = R.round.drain()).length) for (const e of list) {
     if (stageEvent(e, now)) continue;
     if (e.type === 'hit') {
-      const lane = e.note.lane;
+      const lane = e.note.lane; learn(KINDS[animalOf(lane)]);
       const perfect = e.grade === 'perfect'; R.run = perfect ? R.run + 1 : 0;
       word(lane, perfect ? WORD.perfect : `${WORD.good} ${e.d < 0 ? WORD.early : WORD.late}`, perfect ? 'perfect' : 'good', now);
       show(perfect ? 'perfect' : 'good', lane, now);
@@ -169,12 +182,17 @@ function events() {
     }
     if (e.type === 'back') {
       const lane = e.fetch.grey ? e.fetch.grey.lane : 0;
-      word(lane, `+${e.fetch.points} ฟรี`, 'small', now, COLOR[0]); show('glint', lane, now); jump(0, now, 0.8);
+      word(lane, `+${e.fetch.points} ฟรี`, 'small', now, COLOR[0]); show('glint', lane, now); jump(0, now, 0.8); if (!knows('fetch')) { learn('fetch'); tell('แตะตรงมาก หมาคาบ|คะแนนฟรีมาให้', '', 1); }
     }
-    if (e.type === 'asleep') { tell('แมวหลับ อย่าแตะ|ช่องกลาง', 'cat', 2); R.purr = Sound.sample('voices', 'purr', Sound.now(), 0.35, { attack: 0.3, release: 0.3 }); }
-    if (e.type === 'slept') { quiet(); tell('แมวหลับเต็มอิ่ม โน้ตแมว|ได้คะแนนเพิ่ม', 'cat', 3); Sound.sample('voices', 'mew', Sound.now(), 0.3); jump(1, now, 1); }
-    if (e.type === 'dream') { quiet(); R.dream = now; R.dreamEnd = chart.barAt[Math.min(chart.bars, e.nap.bar + 1 + RULES.BONUS_BARS)]; tell('ห้องฝัน! โน้ตแมว|ได้คะแนนเพิ่ม', 'cat', 4); Sound.sample('fx', 'clean', Sound.now(), 0.4); show('party', 1, now); show('party', 2, now); }
-    if (e.type === 'woken') { quiet(); R.woke = now; jump(1, now, 1); waySlip(R.trip.slip('woken', e.lane, e.us), 1, now, true); R.round.slip(); tell('แมวตื่นแล้ว รอบนี้|ไม่มีโบนัส', 'cat', 3); Sound.sample('voices', 'meow', Sound.now(), 0.5); }
+    if (e.type === 'asleep') { R.purr = Sound.sample('voices', 'purr', Sound.now(), 0.28, { attack: 0.3, release: 0.3 }); if (!R.round.asking() && !R.round.state.calls.some(c => c.bar === e.nap.bar)) tell('แมวหลับ พักช่องกลางก่อน', 'cat', 3); }
+    if (e.type === 'call') tell(`${whoAsks(e.call.who)}เล่นให้ฟัง พักช่องกลางก่อน`, e.call.who, 3);
+    if (e.type === 'answer') tell(`${e.call.nap.state === 'dream' ? 'ห้องฝัน! ' : ''}ถึงตาเรา ตอบให้ไฟครบ`, '', 4);
+    if (e.type === 'lamp') { R.lamp = now; R.lampBy = e.by; }
+    if (e.type === 'left') { R.done = { call: e.call, at: now }; const more = R.round.state.calls.some(c => c.state === 'ahead'); tell(e.call.who > 3 ? 'เกือบแล้ว!' : more ? `เดี๋ยว${whoAsks(e.call.who)}มาใหม่` : `รอบหน้า${whoAsks(e.call.who)}รออยู่`, '', 3); }
+    if (e.type === 'encore') { R.done = { call: e.call, at: now }; R.fullAt = Math.ceil(chart.beat(now)); tell(`ทั้งวงปรบมือ! +${e.points.toLocaleString('en')}`, '', 5); Sound.asBand(() => Sound.sample('crowd', 'cheer2', Sound.now() + 0.05, 0.2)); for (let i = 0; i < 4; i++) { show('party', i, now); R.joined[i] = now; } }
+    if (e.type === 'slept') { quiet(); Sound.sample('voices', 'mew', Sound.now(), 0.3); jump(1, now, 1); }
+    if (e.type === 'dream') { quiet(); R.dream = now; R.dreamEnd = chart.barAt[Math.min(chart.bars, e.nap.bar + 1 + RULES.BONUS_BARS)]; Sound.sample('fx', 'clean', Sound.now(), 0.4); show('party', 1, now); show('party', 2, now); }
+    if (e.type === 'woken') { quiet(); R.woke = now; jump(1, now, 1); waySlip(R.trip.slip('woken', e.lane, e.us), 1, now, true); tell('แมวตื่นเลย! ฟังให้จบก่อน', 'cat', 3); Sound.sample('voices', 'meow', Sound.now(), 0.5); }
     if (e.type === 'eaten') { word(3, 'หมดลูก!', 'perfect', now); show('perfect', 3, now); jump(2, now, 1.1); if (!R.held[3]) stopPig(); }
     if (e.type === 'short') { word(3, 'ปล่อยเร็วไป', 'small', now, FX.BAD); R.run = 0; stopPig(); R.oops[2] = now; }
   }
@@ -194,6 +212,7 @@ function cheer(now) {
   if (n > R.cheer) { for (let i = 0; i < 4; i++) show('party', i, now); const c = $('combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   R.cheer = n;
 }
+const whoAsks = i => i > 3 ? 'ทั้งวง' : CAST[i].name;
 function quiet() { if (R.purr) R.purr.stop(); R.purr = null; }
 function stopPig() { if (R.sounds.pig) R.sounds.pig.stop(); R.sounds.pig = null; }
 function word(lane, text, kind, at, color = INK) { R.words = R.words.filter(w => w.lane !== lane); R.words.push({ lane, text, kind, at, color }); }
@@ -202,16 +221,16 @@ function show(kind, lane, at) { R.fx.push({ kind, lane, at, seed: seeds++ % 997,
 /* a note missed and the late tap that was meant for it are one slip, and are shown once */
 function slipped(kind, lane, us, now) {
   const what = R.trip.slip(kind, lane, us); R.run = 0; if (!what) return;
-  R.round.slip(); if (what === 'ufo') R.shake = now; waySlip(what, animalOf(lane), now); R.bad[lane] = now; word(lane, WORD.miss, 'miss', now); show('miss', lane, now);
+  if (what === 'ufo') R.shake = now; waySlip(what, animalOf(lane), now); R.bad[lane] = now; word(lane, WORD.miss, 'miss', now); show('miss', lane, now);
 }
 /* Thai has no spaces between words: break lines only where the sentence has one, or at a | that nobody sees */
-function phrases(el, text) { el.replaceChildren(...text.split(/( |\|)/).map(t => { if (t === ' ') return t; const s = document.createElement(t === '|' ? 'wbr' : 'span'); if (t !== '|') { s.className = 'nb'; s.textContent = t; } return s; })); }
+function phrases(el, text) { const box = document.createElement('span'); box.append(...text.split(/( |\|)/).map(t => { if (t === ' ') return t; const s = document.createElement(t === '|' ? 'wbr' : 'span'); if (t !== '|') { s.className = 'nb'; s.textContent = t; } return s; })); el.replaceChildren(box); }
 /* one message at a time; a smaller one does not push out a bigger one */
 function tell(text, who = '', rank = 0) {
   const now = performance.now(), el = $('story');
   if (text && now < R.story && rank < R.rank) return;
   R.story = text ? now + 2300 : 0; R.rank = rank; el.classList.toggle('on', !!text);
-  if (text) { phrases(el, text); el.style.color = who === 'cat' ? '#d9ccff' : ''; }
+  if (text) { phrases(el, text); el.style.color = who === 'cat' ? '#d9ccff' : who === '' || who > 3 ? '' : CAST[who].color; }
 }
 function showScore() {
   const s = R.round.state, a = s.score.toLocaleString('en'), b = [s.level ? `วง ×${s.level + 1}` : '', s.combo > 2 ? `${s.combo} ติดกัน` : ''].filter(Boolean).join(' · ');
@@ -225,8 +244,8 @@ function resize() {
   const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1);
   canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
   const w = Math.min(W, Math.max(H < 520 ? 480 : 380, Math.min(H * 0.92, 860))), wide = (W - w) / 2 >= 150;
-  const top = wide ? 0 : 96, floor = H - roadOf(H), pad = Math.round(Math.max(104, Math.min(H * 0.25, 220))), line = floor - pad;
-  V = { W, H, sh: floor, lamps: wide ? H * 0.1 : 62, floor, d, w, x: (W - w) / 2, lane: w / 4, top, pad, line, wide, zoom: Math.max(1, Math.round(Math.min(pad * 0.62, w / 4 * 0.85) / 44 * d)) / d };
+  const face = Math.max(1, Math.floor((H >= 950 ? 3 : H >= 760 ? 2 : 1.5) * d) / d), top = wide ? 0 : 54 + Math.round(45 * face), floor = H - roadOf(H), pad = Math.round(Math.max(104, Math.min(H * (wide ? 0.25 : 0.225), 220))), line = floor - pad;   // face: how big the guests are above the lanes
+  V = { W, H, face, sh: floor, lamps: wide ? H * 0.1 : 62, floor, d, w, x: (W - w) / 2, lane: w / 4, top, pad, line, wide, zoom: Math.max(1, Math.round(Math.min(pad * 0.62, w / 4 * 0.85) / 44 * d)) / d };
   document.body.classList.toggle('wide', wide);
   document.documentElement.style.setProperty('--half', w / 2 + 'px');
   document.documentElement.style.setProperty('--road', H - floor + 'px');
@@ -282,7 +301,7 @@ function draw(now) {
   BEAT = chart.beatLen(now); if (!lanes || lanes.look !== song.look) { lanes = [paintLanes(false), paintLanes(true)]; lanes.look = song.look; }
   const dream = Math.min(smooth((now - R.dream) / 500000), smooth((R.dreamEnd - now) / 600000)), jolt = calm.matches || !cfg.shake ? 0 : Math.max(0, 1 - (now - R.shake) / 380000) ** 2;
   if (now >= R.shake && jolt > 0) g.translate(Math.sin(now / 9000) * 7 * jolt, Math.cos(now / 7000) * 5 * jolt);
-  R.light += (Math.max(S.energy, S.level / 4) - R.light) * 0.04; V.menu = false; V.sh = V.floor;
+  const c = R.round.asking(); R.light += ((S.level + (c && S.level < 4 ? c.lit / c.need * 0.8 : 0)) / 4 - R.light) * 0.04; V.menu = false; V.sh = V.floor;
   drawPlace(song.look, R.light, dream, now / 1e6, chart.beat(now)); if (R.fullAt != null) drawFireworks(chart.beat(now), R.fullAt, V.wide);
   drawStage(now, S);
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(lanes[0], 0, 0); if (dream > 0) { g.globalAlpha = dream; g.drawImage(lanes[1], 0, 0); g.globalAlpha = 1; } g.setTransform(d, 0, 0, d, 0, 0);
@@ -291,13 +310,12 @@ function draw(now) {
   g.save(); g.beginPath(); g.rect(V.x, V.top, V.w, V.floor - V.top); g.clip();
   for (const at of chart.barAt) if (at > now && at < now + LOOK) { g.fillStyle = '#ffffff1f'; g.fillRect(V.x, yAt(at, now) - 1, V.w, 2); }
   for (const nap of S.naps) if (nap.start < now + LOOK && nap.end > now && nap.state !== 'woken') drawBlanket(nap, now);
-  drawOwlDark(now); for (const x of S.rolls) if (x.at < now + LOOK && x.at + x.len > now) drawCrossing(x, now);
+  drawAnswer(now, S); drawOwlDark(now); if (now < R.first) drawCount(now); for (const x of S.rolls) if (x.at < now + LOOK && x.at + x.len > now) drawCrossing(x, now);
   g.beginPath(); g.rect(V.x, V.top, V.w, line - V.top + 14); g.save(); g.clip();
   for (const n of S.notes) if (n.at < now + LOOK * 1.1 && n.at + n.len > now - 400000) drawNote(n, now);
   g.restore();
-  drawLine(now); drawPads(now, S); drawFx(now); drawAnimals(now, S); drawRunners(now, S); drawWords(now);
-  if (now < 0) drawCount(now);
-  g.restore();
+  drawLine(now); drawPads(now, S); drawFx(now); drawAnimals(now, S); drawRunners(now, S); if (R.wait) drawWait(); drawWords(now);
+  g.restore(); drawLamps(now, S);
 }
 function drawBlanket(nap, now) {
   const x = V.x + V.lane + 5, w = V.lane * 2 - 10, y0 = Math.max(V.top, yAt(nap.end, now)), y1 = Math.min(V.line, yAt(nap.start, now));
@@ -310,7 +328,8 @@ function drawBlanket(nap, now) {
 const noteZoom = () => Math.max(1, Math.round(Math.min(V.lane * 0.62, 104) / 17 * V.d)) / V.d;
 function drawNote(n, now) {
   if (['hit', 'eaten', 'short'].includes(n.state) || (n.grey && n.at < now)) return;
-  const kind = animalOf(n.lane), missed = n.state === 'missed', pic = n.filled ? treat(0) : treat(kind, n.grey || missed);
+  if (n.grey) return drawAsked(n, now);
+  const kind = animalOf(n.lane), missed = n.state === 'missed', pic = treat(kind, missed);
   const z = noteZoom(), w = pic.width * z, h = pic.height * z;
   const hop = n.hop != null && !missed ? hopOf(n, now) : null, y = (n.state === 'held' ? V.line : yAt(n.at, now)) - (hop ? hop.up : 0), x = hop ? hop.x : mid(n.lane), seen = n.state === 'held' || missed ? 1 : seenOf(n, now); if (seen <= 0) return;
   g.globalAlpha = missed ? clamp01(1 - (now - n.at) / 420000) : seen;
@@ -319,7 +338,7 @@ function drawNote(n, now) {
     if (y > y0) { l.addColorStop(0, col + '66'); l.addColorStop(1, col + 'dd'); g.fillStyle = l; g.beginPath(); g.roundRect(x - w * 0.2, y0, w * 0.4, y - y0, 10); g.fill(); }
   }
   if (n.state !== 'held') {
-    if (!n.grey && !missed || n.filled) { g.globalAlpha = 0.7 * seen; g.drawImage(glow(n.filled ? COLOR[0] : COLOR[kind]), x - w, y - h / 2 - w, w * 2, w * 2); g.globalAlpha = seen; }
+    if (!missed) { const gold = n.asked != null && answering(n); g.globalAlpha = (gold ? 1 : 0.7) * seen; g.drawImage(glow(gold ? FX.GOLD : COLOR[kind]), x - w, y - h / 2 - w, w * 2, w * 2); g.globalAlpha = seen; }
     if (hop) drawLily(n, now, z);
     g.drawImage(pic, x - w / 2, y - h, w, h);
     if (hop && hop.gone < 1) { const f = riderPic(hop.air ? 1 : 0), q = z * 0.92, off = hop.gone * V.lane * 0.3 * (n.hop < n.lane ? 1 : -1); g.globalAlpha = seen * (1 - hop.gone); g.drawImage(f, x + off - f.width * q / 2, y - h * 0.72 - f.height * q, f.width * q, f.height * q); }
@@ -383,8 +402,10 @@ function drawAnimals(now, S) {
   const nap = S.naps.find(n => now >= n.start - 140000 && now < n.end && (n.state === 'ahead' || n.state === 'asleep')), center = V.x + V.lane * 2;
   if (nap) {
     const breath = calm.matches ? 0 : Math.sin(now / 420000) * 0.025;
-    sprite(6, 0, center, foot + 7 * V.zoom, 1, { ...STILL, squash: -breath });
-    g.fillStyle = '#e8e0ff'; for (let i = 0; i < 3; i++) { const u = calm.matches ? 0.5 : ((now / 1900000 + i / 3) % 1 + 1) % 1; g.globalAlpha = Math.sin(Math.PI * u); g.font = `700 ${13 + u * 12}px Bai,sans-serif`; g.fillText('z', center + V.zoom * 20 + u * 26, foot - V.zoom * 16 - u * (V.pad * 0.34)); } g.globalAlpha = 1;
+    const c = S.calls.find(c => c.bar === nap.bar), at = c ? mid(1) : center;   // the cat makes room for the one who asks
+    sprite(6, 0, at, foot + 7 * V.zoom, 1, { ...STILL, squash: -breath });
+    if (c) { const who = Math.min(3, (c.who < 0 ? S.level : c.who) % 4), come = smooth((now - nap.start + 140000) / 300000); g.drawImage(glow(CAST[who].color), mid(2) - 34 * V.zoom, foot - 46 * V.zoom, 68 * V.zoom, 56 * V.zoom); drawGuest(who, mid(2), foot + (1 - come) * 50 * V.zoom, V.zoom, beat, 1, clamp01((now - R.ring) / 240000)); }
+    g.fillStyle = '#e8e0ff'; for (let i = 0; i < 3; i++) { const u = calm.matches ? 0.5 : ((now / 1900000 + i / 3) % 1 + 1) % 1; g.globalAlpha = Math.sin(Math.PI * u); g.font = `700 ${13 + u * 12}px Bai,sans-serif`; g.fillText('z', at + V.zoom * 12 + u * 16, foot - V.zoom * 16 - u * (V.pad * 0.34)); } g.globalAlpha = 1;
   } else {
     const list = S.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2)), i = list.findIndex(n => n.at > now), next = list[i < 0 ? list.length - 1 : i], last = list[i < 0 ? list.length - 1 : Math.max(0, i - 1)];
     const a = mid(last.lane), b = mid(next.lane), u = i <= 0 ? 1 : smooth((now - last.at) / Math.min(520000, Math.max(1, next.at - last.at))), woke = now - R.woke < 900000;
@@ -406,7 +427,7 @@ function drawAnimals(now, S) {
 
   /* dog: with something in its mouth it runs, and is there exactly when the note comes back */
   const home = mid(0), f = S.fetches.filter(f => !f.done).pop(), done = S.fetches.filter(f => f.done).pop();
-  const placeOf = f => f.grey ? mid(f.grey.lane) : home;
+  const placeOf = f => f.grey ? home + V.lane * 0.42 : home;   // as far as the edge of the blanket
   if (f) {
     const u = clamp01((now - f.from.at) / (f.at - f.from.at)), before = S.fetches[S.fetches.indexOf(f) - 1], from = before && f.at - before.at <= BEAT * 1.01 ? placeOf(before) : home, to = placeOf(f), out = f.grey || from !== to ? 0 : V.lane * 0.3;
     const x = from + (to - from) * smooth(u / 0.85) + Math.sin(Math.PI * u) * out, face = to < from || (out && u > 0.5) ? -1 : 1, bob = calm.matches ? 0 : Math.abs(Math.sin(u * Math.PI * 3)) * 5, lean = calm.matches ? 0 : Math.cos(u * Math.PI * 6) * 0.09 * face, p = pose(0, now), up = Math.max(bob / V.zoom, p.y);   // leaps off, then gallops
@@ -466,8 +487,8 @@ function drawWords(now) {
   }
 }
 function drawCount(now) {
-  const n = Math.ceil(-now / BEAT); if (n > 4) return;
-  g.globalAlpha = 1 - clamp01((n * BEAT + now) / BEAT) * 0.7; g.fillStyle = INK; g.font = `700 ${Math.min(130, V.w * 0.24)}px Bai,sans-serif`; g.fillText(String(n), V.x + V.w / 2, V.top + (V.line - V.top) * 0.4); g.globalAlpha = 1;
+  const n = Math.ceil((R.first - now) / BEAT); if (n > 4) return;
+  g.globalAlpha = 1 - clamp01((n * BEAT + now - R.first) / BEAT) * 0.7; g.fillStyle = INK; g.font = `700 ${Math.min(130, V.w * 0.24)}px Bai,sans-serif`; g.fillText(String(n), V.x + V.w / 2, V.top + (V.line - V.top) * 0.4); g.globalAlpha = 1;
 }
 
 /* ---------- the loop ---------- */
@@ -479,7 +500,10 @@ function step() {
     if (songAt(performance.now()) > R.settleUntil) R.locked = true;
   }
   if (Sound.ctx.state !== 'running') return pause();
+  if (waitFor(songAt(performance.now()))) return;
   feedBand();
+  for (const x of R.round.state.rolls) if (!x.told && songAt(performance.now()) > x.at - BEAT * 2) { x.told = true; tell('เป็ดมาแล้ว รัวช่องกลาง!', 1, 4); }
+  for (const n of R.round.state.notes) if (n.grey && !n.rung && songAt(performance.now()) >= n.at) { n.rung = true; R.ring = n.at; }
   R.round.advance(songAt(performance.now()) - syncMs * 1000 - LATE_INPUT); events();
   if (R.story && performance.now() > R.story) tell('');
   if (songAt(performance.now()) > chart.endUs + 1100000) finish();
@@ -489,5 +513,5 @@ function frame() {
   const t = performance.now(); frames.push(t); while (frames[0] < t - 1000) frames.shift();
   try { if (ARC.x) boardDraw(t); step(); feedPreview(); if (PAW.freeze == null) draw(R ? songAt(performance.now()) : 0); }
   catch (e) { if (!broken) { broken = true; console.error(e); } }   // one bad frame must not stop the game
-  if (DEBUG && R) { const x = R.round.result(); $('debug').hidden = false; $('debug').textContent = `ภาพ/วินาที ${frames.length}\nแตะห่าง (กลาง) ${(x.median / 1000).toFixed(0)} ms\nปรับเวลา ${syncMs} ms\nความหน่วงเสียง ${((Sound.ctx.outputLatency || 0) * 1000).toFixed(0)} ms\nตรงมาก ${x.perfect}/${x.hit}/${x.notes}\nคาบ ${x.fetched} ฝัน ${x.dreams}/${x.slept}/${x.naps}\nหมู ${x.eaten}/${x.pigNotes}`; }
+  if (DEBUG && R) { const x = R.round.result(); $('debug').hidden = false; $('debug').textContent = `ภาพ/วินาที ${frames.length}\nแตะห่าง (กลาง) ${(x.median / 1000).toFixed(0)} ms\nปรับเวลา ${syncMs} ms\nความหน่วงเสียง ${((Sound.ctx.outputLatency || 0) * 1000).toFixed(0)} ms\nตรงมาก ${x.perfect}/${x.hit}/${x.notes}\nคาบ ${x.fetched} ฝัน ${x.dreams}/${x.slept}/${x.naps} ตอบ ${x.answered}/${x.calls}\nหมู ${x.eaten}/${x.pigNotes}`; }
 }

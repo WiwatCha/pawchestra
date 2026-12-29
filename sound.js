@@ -33,7 +33,7 @@ const Sound = {
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
       this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       const c = this.ctx.createDynamicsCompressor();
-      c.threshold.value = -10; c.ratio.value = 6; c.connect(this.ctx.destination); this.out = this.ctx.createGain(); this.out.gain.value = 0.64; this.out.connect(c); this.master = c;
+      c.threshold.value = -10; c.ratio.value = 6; c.connect(this.ctx.destination); this.out = this.ctx.createGain(); this.out.gain.value = 0.62; this.out.connect(c); this.master = c;
       this.room = this.ctx.createConvolver(); this.room.normalize = true; this.room.buffer = this.echo(1.5); this.send = this.ctx.createGain(); this.send.gain.value = 0.16; this.out.connect(this.send).connect(this.room).connect(c);
     }
     if (this.ctx.state !== 'running') await Promise.race([this.ctx.resume(), new Promise(r => setTimeout(r, 1500))]);

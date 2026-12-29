@@ -75,7 +75,20 @@ function ownPart(data, full) {
   const count = s => { let n = 0; while (s + (n + 1) * N < beats.length && (full || beats[s + (n + 1) * N] - beats[s] <= OWN_SECONDS)) n++; return n; };
   if (!full) while (start - N >= from && beats[beats.length - 1] - beats[start] < OWN_SECONDS * 0.7) start -= N;
   let bars = count(start); const last = tune[tune.length - 1].b; while (bars > 4 && start + (bars - 1) * N > last + 0.5) bars--;
-  if (!full && bars > 8) bars -= bars % 4; return { start, bars: Math.max(4, bars) };
+  if (!full && bars > 8) bars -= bars % ((beats[start + bars * N - 1] - beats[start]) / bars > 2.9 ? 2 : 4); return { start, bars: Math.max(4, bars) };
+}
+/* where the guests ask, about every ten seconds (sixteen in a whole song): a bar in which the melody has notes on the beat, followed by bars with a melody.
+   Ducks cross in the bar before every other question, from the third on */
+function ownCalls(tune, N, bars, seconds, full) {
+  const inBar = b => tune.filter(t => t.bar === b), want = Math.max(4, Math.round(seconds / (full ? 16 : 10))), near = seconds / bars > 2.9 ? 3 : 4, gap = Math.max(near, (bars - 1) / want), naps = [];
+  const good = b => { const on = inBar(b).filter(t => t.beat % 1 === 0 && t.beat > b * N).length; return on && inBar(b + 1).length + inBar(b + 2).length > 2 ? Math.min(3, on) : 0; };
+  for (let i = 0; i < want; i++) {
+    const aim = Math.round(1 + i * gap), last = naps.length ? naps[naps.length - 1] + near : 1; let best = null, most = 0;
+    for (const b of [aim, aim + 1, aim - 1, aim + 2]) if (b >= last && b + 3 < bars) { const v = good(b) - Math.abs(b - aim) * 0.4; if (good(b) && (best == null || v > most)) { best = b; most = v; } }
+    if (best != null) naps.push(best);
+  }
+  if (naps.length < 4) { naps.length = 0; for (let b = 1; b + near < bars; b++) if (good(b) && (!naps.length || b - naps[naps.length - 1] >= near)) naps.push(b); }   // a slow song: wherever there is room
+  return { naps, ducks: naps.filter((b, i) => i > 1 && i % 2 === 0 && b - naps[i - 1] > 3).map(b => b - 1) };
 }
 const ownCharts = new Map();
 function ownChart(own, d) {
@@ -89,7 +102,7 @@ function ownChart(own, d) {
   const up = n && low / n < 58 ? 12 : 0, line = [...spots.values()].sort((a, b) => a.beat - b.beat);
   const tune = line.map((t, i) => ({ beat: t.beat, bar: Math.floor(t.beat / N + 1e-9), tone: t.tone + up, beats: Math.max(grid, Math.min(4, i + 1 < line.length ? line[i + 1].beat - t.beat : 4, Math.max(grid, Math.round(t.len / grid) * grid))) }));
   const chords = []; for (let b = 0; b < bars * N; b++) { const c = data.chords[Math.min(data.chords.length - 1, start + b)], o = chords[chords.length - 1]; if (o && b % N && o.root === c.root && o.kind === c.kind) o.beats++; else chords.push({ root: c.root, kind: c.kind, beat: b, beats: 1 }); }
-  const every = (gap, off) => Array.from({ length: bars }, (_, i) => i).filter(i => i % gap === off && i < bars - 2), x = { N, bars, tune, chords, clock: clockFrom(at), naps: every(8, 7), ducks: every(16, 11), fill: DIFFS[d].fill, double: d === 2, rate: [3, 4.4, 5.6][d], gapOf: () => [540, 290, 185][d] };
+  const x = { N, bars, tune, chords, clock: clockFrom(at), ...ownCalls(tune, N, bars, at[bars * N] / 1e6, full), fill: DIFFS[d].fill, double: d === 2, lend: d === 0, rate: [3, 4.4, 5.6][d], gapOf: () => [540, 290, 185][d] };
   const c = invite(wrap(x, arrange(x), { id: own.id, diff: d, look: DIFFS[d].look, groove: N === 3 ? 'waltz' : 'pop', clip: own.audio ? { blob: own.audio, from: t0, own } : null }), d === 2 ? ['duck', 'frog', 'owl'] : d === 1 ? ['duck', 'frog'] : ['duck'], d);
   ownCharts.set(key, c); return c;
 }
@@ -110,4 +123,4 @@ async function ownOpen(files) {
   if (last) { world = OWN_WORLD; store.set('world', world); choose(last); } problem(errors.join(' · '));
 }
 async function ownDelete(id) { OWN.delete(id); for (const k of [...ownCharts.keys()]) if (k.startsWith(id + ',')) ownCharts.delete(k); for (const d of [0, 1, 2]) delete bests[id + ':' + d]; store.set('bests', bests); try { await ownDo('readwrite', s => s.delete(id)); } catch {} }
-if (typeof module !== 'undefined') module.exports = { parseLyrichord, parseMidi, ownChart, ownPart };
+if (typeof module !== 'undefined') module.exports = { parseLyrichord, parseMidi, ownChart, ownPart, ownCalls };
