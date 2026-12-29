@@ -3,15 +3,21 @@
 <head>
 <meta charset="utf-8">
 <title>Pawchestra วงดนตรีหมา แมว หมู</title>
-<meta name="description" content="เกมแตะตามเพลง 4 ช่อง พาหมา แมว หมู เดินกลับบ้าน เล่นได้ทั้งมือถือและคอมพิวเตอร์">
+<meta name="description" content="เกมแตะตามเพลง 4 ช่อง 18 เพลง หมา แมว หมู ออกทัวร์ 6 เมือง ยิ่งเล่นดี วงยิ่งเต็ม เล่นได้ทั้งมือถือและคอมพิวเตอร์">
 <meta property="og:title" content="Pawchestra วงดนตรีหมา แมว หมู">
-<meta property="og:description" content="แตะตามเพลง 7 เพลง พาหมา แมว หมู เดินกลับบ้าน">
+<meta property="og:description" content="เกมแตะตามเพลง 18 เพลง 6 เมือง ยิ่งเล่นดี นักดนตรีสัตว์ยิ่งมาเพิ่มจนครบวง">
 <meta property="og:image" content="https://wiwatcha.github.io/pawchestra/assets/cover.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="A playable four-lane rhythm game in Thai with a pixel dog, cat and pig: seven songs such as Jingle Bells, a song menu, a scoreboard with stars. Keys D F J K or touch.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="style.css?v=2">
+<meta name="claude:search" content="A playable four-lane rhythm game in Thai with a pixel dog, cat and pig: eighteen songs in six places, an animal orchestra that joins in as you play well, three difficulties, hats, a song of the day. Keys D F J K or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#150a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pawchestra">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <canvas id="game" aria-label="สนามเล่น 4 ช่อง"></canvas>
@@ -23,29 +29,70 @@
 </div>
 
 <main id="menu" class="page">
-  <h1>Pawchestra</h1>
-  <p class="lead">เลือกเพลง แล้วพาทั้งวงเดินกลับบ้าน</p>
-  <div id="songs" class="songs"></div>
-  <p id="loading" class="hint">กำลังโหลดเสียง</p>
-  <p id="problem" class="hint" hidden></p>
-  <button id="how" class="plain">วิธีเล่น</button>
-  <p class="hint keys">ลูกศร เลือกเพลง · <kbd>Space</kbd> เล่น</p>
+  <header class="top"><h1>Pawchestra</h1><span id="total" class="total"></span><button id="toHow" class="plain howto">วิธีเล่น</button><button id="toHats" class="plain">หมวก</button><button id="toOptions" class="plain">ตั้งค่า</button></header>
+  <section id="panel" class="panel">
+    <nav class="worlds"><button id="prevWorld" class="plain" aria-label="เมืองก่อนหน้า">‹</button><div><h2 id="worldName"></h2><p id="worldSay"></p></div><button id="nextWorld" class="plain" aria-label="เมืองถัดไป">›</button></nav>
+    <div id="dots" class="dots"></div>
+    <div id="songs" class="songs"></div>
+    <button id="addOwn" class="plain add" hidden>+ เปิดไฟล์ .lyrichord หรือ .mid</button><input id="file" type="file" accept=".lyrichord,.mid,.midi,audio/midi,application/json" multiple hidden>
+    <div id="howLong" class="seg" role="group" aria-label="ความยาว" hidden></div>
+    <p id="problem" class="hint" role="status" hidden></p>
+    <div id="levels" class="seg" role="group" aria-label="ระดับ"></div>
+    <div class="play"><button id="go" class="big">เล่น</button><button id="daily" class="daily"></button></div>
+    <p class="hint keys">↑ ↓ เพลง · ← → เมือง · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> ระดับ · <kbd>Space</kbd> เล่น</p>
+  </section>
+</main>
+
+<main id="lesson" class="page" hidden>
+  <section class="card">
+    <nav id="lessonTabs" aria-label="บทเรียน"></nav>
+    <h2 id="lessonTitle"></h2>
+    <p id="lessonSay"></p>
+    <div class="turn"><b id="lessonTurn" role="status"></b><button id="lessonOut" class="plain"></button><button id="lessonNext" class="big"></button></div>
+    <p class="hint keys">คีย์ <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> · บทอื่น <kbd>←</kbd> <kbd>→</kbd></p>
+  </section>
+</main>
+
+<main id="wardrobe" class="page" hidden>
+  <h2>หมวก</h2>
+  <div id="who" class="who"></div>
+  <div id="hats" class="hats"></div>
+  <p id="hatNext" class="hint"></p>
+  <button class="big quiet back">กลับ</button>
+</main>
+
+<main id="options" class="page" hidden>
+  <h2>ตั้งค่า</h2>
+  <div class="opts">
+    <label>เสียงวงดนตรี<input id="volBand" type="range" min="0" max="140" step="5"></label>
+    <label>เสียงที่แตะ<input id="volTap" type="range" min="0" max="140" step="5"></label>
+    <div><span>ความเร็วโน้ต</span><span id="speeds" class="seg"></span></div>
+    <label>จอสั่นเมื่อพลาดติดกัน<input id="optShake" type="checkbox"></label>
+    <label id="buzzRow">มือถือสั่นเมื่อแตะโดน<input id="optBuzz" type="checkbox"></label>
+    <label>เปิดทุกเมืองและทุกหมวกเลย<input id="optAll" type="checkbox"></label>
+    <div class="two"><button id="tuneNow" class="plain">ตั้งเวลาแตะ</button><button id="toPiano" class="plain">เปียโน MIDI</button></div>
+  </div>
+  <button class="big quiet back">กลับ</button>
   <details class="credit"><summary>เครดิต</summary>
     <p>เสียงเปียโน: Salamander Grand Piano V3, Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) ตัดให้สั้นลง<br>
     เสียงเชียร์: Gregor Quendel, www.gregorquendel.com (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) ตัดต่อแล้ว<br>
-    เครื่องดนตรีอื่น: Fluid (R3) GM, Frank Wen (MIT) · ฟอนต์: Bai Jamjuree (OFL 1.1)</p></details>
+    เครื่องดนตรีอื่น: Fluid (R3) GM, Frank Wen (MIT) · ฟอนต์: Bai Jamjuree (OFL 1.1)<br>
+    ทุกเพลงเป็นทำนองเก่าที่หมดลิขสิทธิ์แล้ว เรียบเรียงใหม่สำหรับเกมนี้</p></details>
 </main>
 
-<main id="start" class="page" hidden>
-  <h2>วิธีเล่น</h2>
-  <p class="lead">แตะตอนขนมลงพอดีกรอบบนเส้นขาว แล้วพาทั้งวงเดินกลับบ้าน</p>
-  <ul class="rules">
-    <li class="dog"><i></i><div><b>หมาคาบกลับมา</b><span>แตะตรงมาก หมาเล่นโน้ตถัดไปให้ฟรี</span></div></li>
-    <li class="cat"><i></i><div><b>แมวหลับ</b><span>โน้ตเป็นสีเทาเมื่อไร อย่าแตะช่องกลาง</span></div></li>
-    <li class="pig"><i></i><div><b>หมูเคี้ยวช้า</b><span>แตะแล้วกดค้างไว้จนเคี้ยวหมด</span></div></li>
-  </ul>
-  <button id="play" class="big">เริ่มเล่น</button>
-  <p class="hint keys">คีย์ <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> · พัก <kbd>Esc</kbd> · เริ่ม <kbd>Space</kbd></p>
+<main id="tune" class="page" hidden>
+  <h2>ตั้งเวลาแตะ</h2>
+  <p id="tuneSay" class="lead" role="status"></p>
+  <div class="row go"><button id="tuneAgain" class="big quiet">ลองใหม่</button><button id="tuneOk" class="big">เสร็จ</button></div>
+  <button id="tuneBack" class="plain back">กลับ</button>
+</main>
+
+<main id="piano" class="page" hidden>
+  <h2>เปียโน MIDI</h2>
+  <p id="pianoSay" class="lead" role="status"></p>
+  <div class="piano"><canvas id="pianoKeys" aria-hidden="true"></canvas><p class="ends"><span id="pianoFrom"></span><span id="pianoTo"></span></p>
+  <p class="hint">กดคีย์ไหนก็ได้ในสีของช่องนั้น ถ้าเปียโนมีเสียงซ้อนกับเกม ให้หรี่เสียงที่เปียโน</p></div>
+  <div class="row go"><button id="pianoTry" class="big quiet" hidden>ลองใหม่</button><button id="pianoSet" class="big quiet" hidden>ตั้งช่วงคีย์</button><button class="big back">กลับ</button></div>
 </main>
 
 <main id="pause" class="page" hidden>
@@ -60,10 +107,11 @@
     <h2 id="endTitle" class="sr"></h2><p id="endStars" class="sr"></p>
     <p class="which"><b id="endSong"></b><span id="endBest"></span></p>
     <ul class="tally">
-      <li class="p"><b id="nPerfect"></b>ตรงมาก</li><li class="g"><b id="nGood"></b>ดี</li><li class="m"><b id="nMiss"></b>พลาด</li><li><b id="nCombo"></b>ติดกัน</li>
+      <li class="p"><b id="nPerfect"></b>ตรงมาก</li><li class="g"><b id="nGood"></b>ดี</li><li class="m"><b id="nMiss"></b>พลาด</li><li><b id="nCombo"></b>ติดกัน</li><li class="f"><b id="nFull"></b>เข้าวง</li>
     </ul>
+    <div id="news" class="news"></div>
     <p id="tip" class="lead"></p>
-    <div class="row go"><button id="again" class="big">เล่นอีก</button><button id="other" class="big quiet">เลือกเพลง</button></div>
+    <div class="row go"><button id="again" class="big">เล่นอีก</button><button id="other" class="big quiet">เลือกเพลง</button><button id="share" class="big quiet">ภาพ</button></div>
   <div class="sync">
     <span id="syncText"></span>
     <span class="row"><button id="syncMinus" aria-label="ตัดสินเร็วขึ้น 10 มิลลิวินาที">−</button><output id="syncValue"></output><button id="syncPlus" aria-label="ตัดสินช้าลง 10 มิลลิวินาที">+</button></span>
@@ -71,18 +119,32 @@
   </div>
 </main>
 
-<pre id="debug" hidden></pre>
-<script src="rules.js?v=2"></script>
-<script src="chart.js?v=2"></script>
-<script src="songs.js?v=2"></script>
-<script src="moves.js?v=2"></script>
-<script src="trip.js?v=2"></script>
-<script src="fx.js?v=2"></script>
-<script src="sync.js?v=2"></script>
-<script src="sound.js?v=2"></script>
-<script src="way.js?v=2"></script>
-<script src="board.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<main id="picture" class="page" hidden>
+  <img id="shot" alt="ภาพผลของรอบนี้">
+  <div class="row go"><button id="keep" class="big">บันทึกหรือแชร์</button><button id="toEnd" class="big quiet">กลับ</button></div>
+  <p class="lead">กดค้างที่ภาพ หรือคลิกขวา เพื่อบันทึกก็ได้</p>
+</main>
 
+<pre id="debug" hidden></pre>
+<script src="rules.js?v=3"></script>
+<script src="chart.js?v=3"></script>
+<script src="songs.js?v=3"></script>
+<script src="orch.js?v=3"></script>
+<script src="moves.js?v=3"></script>
+<script src="trip.js?v=3"></script>
+<script src="fx.js?v=3"></script>
+<script src="sync.js?v=3"></script>
+<script src="sound.js?v=3"></script>
+<script src="band.js?v=3"></script>
+<script src="game.js?v=3"></script>
+<script src="way.js?v=3"></script>
+<script src="guests.js?v=3"></script>
+<script src="world.js?v=3"></script>
+<script src="stage.js?v=3"></script>
+<script src="lessons.js?v=3"></script>
+<script src="board.js?v=3"></script>
+<script src="import.js?v=3"></script>
+<script src="menu.js?v=3"></script>
+<script src="midi.js?v=3"></script>
 </body>
 </html>

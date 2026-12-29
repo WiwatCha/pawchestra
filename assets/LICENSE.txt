@@ -1,6 +1,7 @@
-Sounds and pictures of the piano game, made by tools/piano_sounds.py and tools/piano_pets.py.
+Sounds and pictures of the game. The guests (frog, duck, owl, bear), the hats and the six places are drawn by the game itself.
+icon-192.png, icon-480.png and cover.jpg are pictures of the game.
 
-aurora.mp3, lantern.mp3, sea.mp3, sakura.mp3, neon.mp3
+orch.mp3 (the orchestra, made by tools/orchestra_sounds.py) and lantern.mp3
   Short samples rendered from the Fluid (R3) General MIDI SoundFont (Ubuntu package fluid-soundfont-gm 3.1).
   Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
 
