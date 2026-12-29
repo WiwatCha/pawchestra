@@ -1,6 +1,6 @@
 /* How to play, shown and then tried: every way to play has a lesson of a few seconds. The picture is the game itself, played by two hands;
    after that it is the player's turn with the same notes, and the first one waits on the line until it is tapped.
-   LES: the lessons that are open, or null. Only the four lanes, a card with one sentence, and nothing that counts. */
+   LES (in game.js): the lessons that are open, or null. Only the four lanes, a card with one sentence, and nothing that counts. */
 'use strict';
 /* notes: [beat, lane, { hold: beats, from: the lane a frog brings it from, skip: the hands miss this one }] · nap: a bar · call: does a guest ask in it, and with which tones
    roll: [beat, beats, ducklings] · dark: [beat, beat] · cues: [from, to, words, lane, how high over the line, 0 to 1] · road: show the way home · faces: show who is in the band */
@@ -9,8 +9,8 @@ const LESSONS = [
   { id: 'dog', title: 'หมาคาบคะแนนมาให้', say: 'แตะตรงเส้นพอดี หมาจะวิ่งไปคาบ|คะแนนฟรีกลับมา', notes: [[0, 0], [2, 0], [4, 0]], cues: [[-2.5, -0.5, 'แตะตรงเส้นพอดี', 0.9, 0]] },
   { id: 'cat', title: 'แมวหลับ อย่าเพิ่งแตะ', say: 'เห็นผ้าห่มสีม่วง หยุดแตะสองช่องกลาง รอจนผ้าห่มหมด', notes: [[0, 1], [1, 2], [2, 1], [8, 2], [9, 1], [10, 2]], nap: 1, cues: [[4, 7.4, 'พักก่อน', 1.5, 0.5], [7.4, 8.3, 'แตะต่อ!', 1.5, 0.5]] },
   { id: 'pig', title: 'หมูกินช้า กดค้างไว้', say: 'แตะแอปเปิลแล้วอย่าเพิ่งปล่อย จนกว่าหมูจะกินหมด', notes: [[0, 3, { hold: 3 }], [5, 3, { hold: 2 }]], cues: [[0.3, 2.7, 'กดค้างไว้', 2, 0.12], [2.9, 3.9, 'ปล่อยได้', 2, 0.12], [5.3, 6.8, 'กดค้างไว้', 2, 0.12]] },
-  { id: 'band', title: 'เพื่อนเล่นให้ฟัง แล้วเราตอบ', say: 'ช่วงแถบทอง แตะให้ไฟติดครบ เพื่อนจะเข้าวง และคะแนนคูณเพิ่ม', notes: [[4, 1], [5, 2], [6, 1], [8, 1], [9, 2]], nap: 0, call: [[0, 1, 60], [1, 2, 64], [2, 1, 67]], faces: true, cues: [[-1.5, 2.8, 'ฟังก่อน', 0.5, 0.62], [2.9, 4.2, 'ตาเราตอบ!', 1.5, 0.62]] },
-  { id: 'duck', title: 'เป็ดข้ามถนน แตะรัวๆ', say: 'เห็นทางม้าลาย แตะสองช่องกลาง|ให้เร็วที่สุด จนลูกเป็ดข้ามครบ', notes: [[0, 1], [1, 2]], roll: [3, 4, 8], cues: [[2.2, 6.6, 'รัวเลย!', 0.5, 0.3]] },
+  { id: 'band', title: 'เพื่อนเล่นให้ฟัง แล้วเราตอบ', say: 'ช่วงแถบทอง แตะให้ไฟติดครบ เพื่อนจะเข้าวง และคะแนนคูณเพิ่ม', notes: [[4, 1], [5, 2], [6, 1], [8, 1], [9, 2]], nap: 0, call: [[0, 1, 60], [1, 2, 64], [2, 1, 67]], faces: true, cues: [[-0.4, 2.8, 'ฟังก่อน', 0, 0.34], [2.9, 4.2, 'ตาเราตอบ!', 1.5, 0.62]] },
+  { id: 'duck', title: 'เป็ดข้ามถนน แตะรัวๆ', say: 'เห็นทางม้าลาย แตะสองช่องกลาง|ให้เร็วที่สุด จนลูกเป็ดข้ามครบ', notes: [[0, 1], [1, 2]], roll: [3, 4, 8], cues: [[2.2, 6.6, 'รัวเลย!', 1.5, 0.76]] },
   { id: 'frog', title: 'กบพาปลาย้ายช่อง', say: 'ปลาจะกระโดดไปลงช่องที่มีใบบัว แตะช่องนั้น', notes: [[0, 2, { from: 1 }], [2, 1, { from: 2 }], [4, 2, { from: 1 }], [6, 1, { from: 2 }]], cues: [[-2.4, -0.9, 'มองใบบัว', 2, 0.68]] },
   { id: 'owl', title: 'นกฮูกปิดไฟ', say: 'โน้ตหายไปกลางทาง ไม่ต้องตกใจ แตะตามจังหวะเดิม', notes: [[0, 1], [1, 2], [2, 1], [3, 2], [4, 1], [5, 2]], dark: [2, 6], cues: [[1.2, 5, 'นับในใจ แล้วแตะ', 1.5, 0.45]] },
   { id: 'home', title: 'พาทั้งวงกลับบ้าน', say: 'แตะถูก 8 ใน 10 ขึ้นไป ถึงบ้านและได้ดาว ถ้าพลาดจะถอยหลัง', notes: [[0, 1], [1, 2], [2, 0], [3, 1, { skip: true }], [5, 2], [6, 1], [7, 0], [8, 2]], road: true, cues: [] }
@@ -34,7 +34,6 @@ function lessonActs(chart) {
 function lessonWell(r, home, L) { return r.hit >= Math.ceil(r.notes * 0.7) && r.slept === r.naps && r.flocks === r.rolls && r.answered === r.calls && r.eaten >= Math.min(1, r.pigNotes) && (!L.road || home); }
 
 /* ---------- opening, going on, leaving ---------- */
-let LES = null;
 /* ids: which lessons · then: the song starts after them */
 function openLessons(ids, then) {
   if (LES) return; stopPreview(); const back = { song, chart, diff };
@@ -50,23 +49,23 @@ function lessonIcon(p, id) {
 }
 function lessonGo(i) {
   if (!LES) return; if (i >= LES.list.length) return lessonOut(); const L = LES.list[LES.i = Math.max(0, i)]; LES.fails = 0;
-  $('lessonTitle').textContent = L.title; phrases($('lessonSay'), L.say); $('lesson').dataset.id = L.id; lessonTabs();
+  phrases($('lessonTitle'), L.title); phrases($('lessonSay'), L.say); $('lesson').dataset.id = L.id; lessonTabs();
   $('lessonNext').textContent = LES.i < LES.list.length - 1 ? 'ต่อไป' : LES.then ? 'เริ่มเล่น' : 'จบแล้ว'; lessonPlay('watch');
 }
 function lessonTabs() { [...$('lessonTabs').children].forEach((b, i) => { b.className = (i === LES.i ? 'on ' : '') + (LES.done.has(LES.list[i].id) ? 'done' : ''); b.setAttribute('aria-current', i === LES.i ? 'step' : 'false'); }); }
 function lessonSays(state) { LES.state = state; $('lesson').dataset.state = state; $('lessonTurn').textContent = { watch: 'ดูก่อน', try: 'ตาเราแล้ว', ok: 'เก่งมาก!', again: 'เกือบแล้ว ลองอีกที', rest: 'แตะเพื่อดูต่อ' }[state]; }
 async function lessonPlay(mode) {
-  const mine = LES, turn = ++mine.turn; clearTimeout(mine.timer); mine.mode = mode; mine.ended = false; if (R) R.over = true;
+  const mine = LES; mine.wasOk = false; const turn = ++mine.turn; clearTimeout(mine.timer); mine.mode = mode; mine.ended = false; if (R) R.over = true;
   const ready = await Sound.unlock(); if (LES !== mine || mine.turn !== turn) return; if (!ready) return lessonRest();
   const L = mine.list[mine.i]; fingers.clear(); keysDown.clear(); Sound.stop(0.05); Sound.newBus(); Sound.wet(0.14);
   useChart({ id: 'lesson-' + L.id, look: 'lantern' }, lessonChart(L), 1); lessonSays(mode); resize();
   const count = 2, t0 = Sound.now() + 0.45 + count * chart.beatUs / 1e6, played = chart.notes.filter(n => !n.grey); mine.L = L; mine.acts = lessonActs(chart); mine.taps = [...mine.acts]; mine.downs = []; mine.first = played[0];
-  mine.last = Math.max(...played.map(n => n.at + n.len), ...chart.rolls.map(x => x.at + x.len), ...chart.calls.map(c => c.to - chart.beatUs)) + 750000;
+  mine.last = Math.max(...played.map(n => n.at + n.len), ...chart.rolls.map(x => x.at + x.len), ...chart.calls.map(c => c.to - chart.beatUs)) + (L.road ? 1900000 : 750000);
   R = newRound(t0, Math.min(played[0].at, 0)); wayStart(); planBand(count, 0);
 }
 /* the window lost the eye: the lesson begins again when the player is back */
 function lessonRest() { if (!LES || LES.state === 'rest') return; LES.turn++; clearTimeout(LES.timer); if (R) R.over = true; LES.wasOk = LES.state === 'ok'; if (Sound.ctx) Sound.stop(0.05); lessonSays('rest'); }
-function lessonWake() { if (!LES || LES.state !== 'rest') return false; lessonPlay(LES.mode); return true; }
+function lessonWake() { if (!LES || LES.state !== 'rest') return false; if (LES.wasOk && LES.i < LES.list.length - 1) lessonGo(LES.i + 1); else lessonPlay(LES.mode); return true; }
 function lessonClose() {
   if (!LES) return; const { back, list, then, timer } = LES; clearTimeout(timer); LES = null; if (R) R.over = true; R = null; Sound.ctx.resume(); Sound.stop(0.05);
   if (then) { taught = [...new Set([...taught, ...list.map(L => L.id === 'line' ? 'basics' : L.id).filter(k => !KINDS.includes(k))])]; store.set('taught', taught); }
@@ -107,25 +106,23 @@ function lessonView(v) {
   const face = L.faces ? Math.max(1, Math.floor((H >= 900 ? 2.5 : H >= 700 ? 1.5 : 1) * v.d) / v.d) : 0, top = (beside ? 0 : b.bottom + 6) + (face ? 45 * face + 6 : 0), pad = Math.round(Math.max(96, Math.min(H * 0.225, 220))), lane = w / 4;
   Object.assign(v, { face, sh: floor, floor, w, x: x0 + (room - w) / 2, lane, top: Math.round(top), pad, line: floor - pad, wide: false, lamps: beside ? H * 0.1 : 62, zoom: Math.max(1, Math.round(Math.min(pad * 0.62, lane * 0.85) / 44 * v.d)) / v.d });
 }
-const handPic = () => pix('hand', 17, 23, r => {
-  const O = '#1b0f26', F = '#fff4e6', S = '#e6c4ae';
-  r(O, 4, 0, 5, 12); r(O, 3, 1, 7, 11); r(O, 9, 7, 7, 10); r(O, 0, 9, 4, 6); r(O, 1, 9, 15, 9); r(O, 3, 17, 12, 6);
-  r(F, 5, 1, 3, 12); r(F, 4, 2, 5, 11); r(F, 10, 8, 2, 6); r(F, 13, 9, 2, 6); r(F, 1, 10, 2, 4); r(F, 2, 11, 3, 4); r(F, 4, 11, 11, 6); r(S, 8, 3, 1, 9); r(S, 12, 9, 1, 5); r(S, 14, 10, 1, 6); r(S, 5, 16, 9, 1); r('#ff9a42', 4, 18, 10, 4); r('#ffca7d', 4, 18, 10, 1); r('#ffffff', 5, 2, 1, 3);
-});
-function drawHand(x, y, down, a, flip) {
-  const p = handPic(), z = Math.max(1, Math.round(V.lane * 0.5 / 17 * V.d)) / V.d, up = (1 - down) * V.pad * 0.17, k = 1 + (1 - down) * 0.08;
-  g.globalAlpha = a; if (down > 0.8) { g.globalAlpha = a * 0.9; g.drawImage(glow(INK), x - V.lane * 0.42, y - V.lane * 0.3, V.lane * 0.84, V.lane * 0.6); g.globalAlpha = a; }
-  g.save(); g.translate(Math.round(x), Math.round(y + up)); g.scale(flip ? -k : k, k); g.drawImage(p, -6.5 * z, 0, p.width * z, p.height * z); g.restore(); g.globalAlpha = 1;
+const HAND = ['....##...........', '...#ii#..........', '...#io#..........', '...#io#..........', '...#io#..........', '...#io###........', '...#io#io###.....', '...#io#io#io##...', '.###io#io#io#o#..', '#ii#iooooooo#os#.', '#iooooooooooooos#', '.#ioooooooooooos#', '..#oooooooooooos#', '..#oooooooooooos#', '...#ooooooooooss#', '...#sooooooooss#.', '....#sssssssss#..', '....#yccccccce#..', '....#yccccccce#..', '....###########..'];
+const handPic = () => pix('hand', 17, 20, r => HAND.forEach((row, y) => [...row].forEach((k, x) => k !== '.' && r({ '#': '#1b0f26', i: '#ffffff', o: '#fff1e2', s: '#e3bda6', y: '#ffca7d', c: '#ff9a42', e: '#d9702a' }[k], x, y))));
+/* x, y: what the finger touches. The hand comes in from the side, so the animal stays in sight */
+function drawHand(x, y, down, a, left) {
+  const p = handPic(), z = Math.max(1, Math.round(V.lane * 0.52 / 17 * V.d)) / V.d, up = (1 - down) * V.pad * 0.15, k = 1 + (1 - down) * 0.1, w = left ? -1 : 1;
+  g.globalAlpha = a; if (down > 0.8) g.drawImage(glow(INK), x - V.lane * 0.36, y - V.lane * 0.3, V.lane * 0.72, V.lane * 0.6);
+  g.save(); g.translate(Math.round(x + w * up * 0.6), Math.round(y + up)); g.rotate(-0.5 * w); g.scale(w * k, k); g.drawImage(p, -5 * z, 0, p.width * z, p.height * z); g.restore(); g.globalAlpha = 1;
 }
 /* one hand for the two lanes on the left, one for the right */
 function drawHands(now) {
-  const y = V.line + V.pad * 0.36;
-  if (R.wait) { const t = performance.now() / 520 % 1; return drawHand(mid(R.wait.lane), y + V.pad * 0.1, calm.matches ? 1 : t < 0.4 ? smooth(t / 0.16) : 1 - smooth((t - 0.4) / 0.3), 1, R.wait.lane < 2); }
+  const y = V.line + V.pad * 0.3;
+  if (R.wait) { const t = performance.now() / 520 % 1; return drawHand(mid(R.wait.lane) + V.lane * (R.wait.lane < 2 ? -0.1 : 0.1), y + V.pad * 0.16, calm.matches ? 1 : t < 0.4 ? smooth(t / 0.16) : 1 - smooth((t - 0.4) / 0.3), 1, R.wait.lane < 2); }
   if (!watching()) return;
   for (const side of [0, 1]) {
     const list = LES.taps.filter(a => (a.lane > 1) === !!side), next = list.find(a => a.to > now), last = list.filter(a => a.to <= now).pop(); if (!next && !last) continue;
     const near = Math.max(next ? smooth((next.at - now < 0 ? 1 : 1 - (next.at - now - 1300000) / 400000)) : 0, last ? 1 - smooth((now - last.to - 350000) / 300000) : 0); if (near <= 0) continue;
-    const from = last || next, to = next || last, u = last && next ? smooth((now - last.to - 60000) / Math.max(1, Math.min(320000, next.at - last.to - 120000))) : 1, x = mid(from.lane) + (mid(to.lane) - mid(from.lane)) * u;
+    const from = last || next, to = next || last, u = last && next ? smooth((now - last.to - 60000) / Math.max(1, Math.min(320000, next.at - last.to - 120000))) : 1, x = mid(from.lane) + (mid(to.lane) - mid(from.lane)) * u + V.lane * (side ? 0.12 : -0.12);
     const press = next ? smooth(1 - (next.at - now) / 130000) : 0, lift = last ? 1 - smooth((now - last.to) / 130000) : 0; drawHand(x, y, Math.max(press, lift), near, !side);
   }
 }
@@ -145,6 +142,7 @@ function drawLesson(now, S) {
   g.save(); g.beginPath(); g.rect(V.x, V.top, V.w, line - V.top + 14); g.clip(); for (const n of S.notes) if (n.at < now + LOOK * 1.1 && n.at + n.len > now - 400000) drawNote(n, now); g.restore();
   drawLine(now); drawPads(now, S); drawFx(now); drawAnimals(now, S); drawRunners(now, S); if (R.wait) drawWait(); drawWords(now); g.restore();
   drawHands(now); drawLamps(now, S);
-  for (const [a, b, text, lane, high] of L.cues) if (beat >= a && beat < b && LES.state !== 'ok' && !(R.wait && L.id !== 'line')) bubble(text, mid(lane), high ? line - tall * high : line - size * 2.1, size, !high);
-  if (now < -350000 && !L.cues.some(c => c[0] < -1 && c[4] < 0.4)) { g.globalAlpha = clamp01((-now - 350000) / 250000); bubble(watching() ? 'ดูก่อน' : 'ตาเรา!', V.x + V.w / 2, V.top + tall * 0.3, size * 1.5); g.globalAlpha = 1; }
+  const lead = watching() && L.cues.some(c => c[0] < -1);   // words that belong to the first note stand in for ดูก่อน
+  for (const [a, b, text, lane, high] of L.cues) if (beat >= a && beat < b && (a > -1 || lead) && LES.state !== 'ok' && !R.wait) bubble(text, mid(lane), high ? line - tall * high : line - size * 2.1, size, !high);
+  if (now < -350000 && !lead) { g.globalAlpha = clamp01((-now - 350000) / 250000); bubble(watching() ? 'ดูก่อน' : 'ตาเรา!', V.x + V.w / 2, V.top + tall * 0.3, size * 1.5); g.globalAlpha = 1; }
 }

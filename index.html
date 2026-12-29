@@ -29,7 +29,7 @@
 </div>
 
 <main id="menu" class="page">
-  <header class="top"><h1>Pawchestra</h1><span id="total" class="total"></span><button id="toHats" class="plain">หมวก</button><button id="toOptions" class="plain">ตั้งค่า</button></header>
+  <header class="top"><h1>Pawchestra</h1><span id="total" class="total"></span><button id="toHow" class="plain howto">วิธีเล่น</button><button id="toHats" class="plain">หมวก</button><button id="toOptions" class="plain">ตั้งค่า</button></header>
   <section id="panel" class="panel">
     <nav class="worlds"><button id="prevWorld" class="plain" aria-label="เมืองก่อนหน้า">‹</button><div><h2 id="worldName"></h2><p id="worldSay"></p></div><button id="nextWorld" class="plain" aria-label="เมืองถัดไป">›</button></nav>
     <div id="dots" class="dots"></div>
@@ -43,11 +43,14 @@
   </section>
 </main>
 
-<main id="start" class="page" hidden>
-  <h2 id="howTitle">วิธีเล่น</h2>
-  <ul id="rules" class="rules"></ul>
-  <button id="play" class="big">เริ่มเล่น</button>
-  <p class="hint keys">คีย์ <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> · พัก <kbd>Esc</kbd> · เริ่ม <kbd>Space</kbd></p>
+<main id="lesson" class="page" hidden>
+  <section class="card">
+    <nav id="lessonTabs" aria-label="บทเรียน"></nav>
+    <h2 id="lessonTitle"></h2>
+    <p id="lessonSay"></p>
+    <div class="turn"><b id="lessonTurn" role="status"></b><button id="lessonOut" class="plain"></button><button id="lessonNext" class="big"></button></div>
+    <p class="hint keys">คีย์ <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> · บทอื่น <kbd>←</kbd> <kbd>→</kbd></p>
+  </section>
 </main>
 
 <main id="wardrobe" class="page" hidden>
@@ -67,7 +70,7 @@
     <label>จอสั่นเมื่อพลาดติดกัน<input id="optShake" type="checkbox"></label>
     <label id="buzzRow">มือถือสั่นเมื่อแตะโดน<input id="optBuzz" type="checkbox"></label>
     <label>เปิดทุกเมืองและทุกหมวกเลย<input id="optAll" type="checkbox"></label>
-    <div class="two"><button id="tuneNow" class="plain">ตั้งเวลาแตะ</button><button id="how" class="plain">วิธีเล่น</button></div>
+    <div class="two"><button id="tuneNow" class="plain">ตั้งเวลาแตะ</button><button id="toPiano" class="plain">เปียโน MIDI</button></div>
   </div>
   <button class="big quiet back">กลับ</button>
   <details class="credit"><summary>เครดิต</summary>
@@ -82,6 +85,14 @@
   <p id="tuneSay" class="lead" role="status"></p>
   <div class="row go"><button id="tuneAgain" class="big quiet">ลองใหม่</button><button id="tuneOk" class="big">เสร็จ</button></div>
   <button id="tuneBack" class="plain back">กลับ</button>
+</main>
+
+<main id="piano" class="page" hidden>
+  <h2>เปียโน MIDI</h2>
+  <p id="pianoSay" class="lead" role="status"></p>
+  <div class="piano"><canvas id="pianoKeys" aria-hidden="true"></canvas><p class="ends"><span id="pianoFrom"></span><span id="pianoTo"></span></p>
+  <p class="hint">กดคีย์ไหนก็ได้ในสีของช่องนั้น ถ้าเปียโนมีเสียงซ้อนกับเกม ให้หรี่เสียงที่เปียโน</p></div>
+  <div class="row go"><button id="pianoTry" class="big quiet" hidden>ลองใหม่</button><button id="pianoSet" class="big quiet" hidden>ตั้งช่วงคีย์</button><button class="big back">กลับ</button></div>
 </main>
 
 <main id="pause" class="page" hidden>
@@ -129,8 +140,10 @@
 <script src="guests.js"></script>
 <script src="world.js"></script>
 <script src="stage.js"></script>
+<script src="lessons.js"></script>
 <script src="board.js"></script>
 <script src="import.js"></script>
 <script src="menu.js"></script>
+<script src="midi.js"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@ function feedPreview() {
 let side = false, room = 0;             // is the panel beside the scene, and how wide or high the scene is
 function measure() { const b = $('panel').getBoundingClientRect(); if (!b.width) return; side = innerWidth > innerHeight; room = side ? b.left : b.top + 14; $('menu').style.setProperty('--room', (side ? room : innerWidth) + 'px'); }
 function openMenu() {
+  lessonClose();
   if (R && !R.over) { R.over = true; Sound.ctx.resume(); }
   if (today) { today = null; setSong(store.get('song', 'twinkle'), store.get('diff', 1)); }
   Sound.stop(); R = null; ARC.x = null; TUNE = null; page('menu'); showWorld(false);
@@ -59,22 +60,11 @@ const wake = () => Sound.ctx && Sound.ctx.state === 'running' ? Promise.resolve(
 function choose(id) { setSong(id, diff); store.set('song', id); store.set('last-' + world, id); showWorld(false); wake().then(() => { if (!R) startPreview(); }); }
 function setDiff(d) { diff = d; store.set('diff', d); if (songsIn(world).some(s => s.id === song.id)) setSong(song.id, d); showWorld(false); if (P) P.chart = chart, startPreview(); }
 function go() { if ($('go').disabled) return; if (!songsIn(world).some(s => s.id === song.id)) return; begin(); }
-/* the three friends are learnt while playing (waitFor in game.js); a trick that is new in this song is explained first, once */
+/* the first song of all begins with the four basic lessons, and a song with a new trick with the lesson for it, once. Whoever skips them learns while playing (waitFor in game.js) */
 function begin() {
   const guests = []; if (chart.rolls.length) guests.push('duck'); if (chart.notes.some(n => n.hop != null)) guests.push('frog'); if (chart.dark.length) guests.push('owl');
-  const fresh = guests.filter(k => !taught.includes(k)); if (fresh.length) return openHow(fresh, true); startRound();
+  const fresh = guests.filter(k => !knows(k)); if (!knows('basics') && !knows('dog') && !knows('cat')) fresh.unshift(...BASICS); if (fresh.length) return openLessons(fresh, true); startRound();
 }
-const TEACH = {
-  line: ['แตะตอนโน้ตถึงเส้น', 'ช่องไหนก็แตะช่องนั้น'], dog: ['หมาคาบกลับมา', 'แตะตรงมาก หมาคาบคะแนนฟรีมาให้'], cat: ['แมวหลับ', 'เห็นผ้าห่มสีม่วง พักช่องกลางก่อน'], pig: ['หมูเคี้ยวช้า', 'แตะแล้วกดค้างไว้จนเคี้ยวหมด'],
-  band: ['ถาม แล้วตอบ', 'แขกเล่นให้ฟัง พอแถบทองมา แตะให้ไฟติดครบ แขกจะเข้าวง'], duck: ['เป็ดข้ามถนน', 'เห็นทางม้าลาย รัวช่องกลางให้ครบฝูง'], frog: ['กบขี่ปลา', 'โน้ตย้ายไปลงช่องที่มีใบบัว'], owl: ['นกฮูกดับไฟ', 'โน้ตหายไปกลางทาง แตะตามจังหวะที่จำได้']
-};
-let playNext = false;
-function openHow(list, then) {
-  playNext = then; $('play').textContent = then ? 'เริ่มเล่น' : 'กลับ'; $('howTitle').textContent = then ? 'แขกใหม่ในเพลงนี้' : 'วิธีเล่น'; $('start').dataset.new = list;
-  $('rules').replaceChildren(...list.map(k => { const li = el('li', k), c = document.createElement('canvas'), t = el('div'), say = el('span'); c.width = 48; c.height = 44; const p = c.getContext('2d'); if (k === 'line') { const z = 2, t = treat(0); p.fillStyle = COLOR[0] + '44'; p.fillRect(8, 0, 32, 44); p.fillStyle = INK; p.fillRect(8, 32, 32, 3); p.imageSmoothingEnabled = false; p.drawImage(t, 24 - t.width * z / 2 + 1, 32 - t.height * z, t.width * z, t.height * z); } else if (k in { dog: 1, cat: 1, pig: 1 }) drawPet(p, { dog: 0, cat: 6, pig: 4 }[k], 0, 0, 0, 1); else p.drawImage(guestPic(k === 'band' ? 'frog' : k, 1), 0, 0); phrases(say, TEACH[k][1]); t.append(el('b', '', TEACH[k][0]), say); li.append(c, t); return li; }));
-  page('start');
-}
-function goOn() { if (!playNext) return openMenu(); taught = [...new Set([...taught, ...$('start').dataset.new.split(',')])]; store.set('taught', taught); startRound(); }
 
 /* ---------- the song of the day: the same for everybody, with something added ---------- */
 function dailyOf(date = new Date()) {
@@ -99,7 +89,6 @@ function menuKey(e) {
     if (tap && (!button || button.classList.contains('song'))) { e.preventDefault(); return go(); }
   }
   if (!tap || button) return;
-  if (on === 'start') { e.preventDefault(); return goOn(); }
   if (on === 'end' && performance.now() - endedAt > 500) { e.preventDefault(); return void startRound(); }
 }
 /* the band on the menu likes to be patted */
@@ -222,9 +211,9 @@ async function sharePicture() {
 }
 
 /* ---------- buttons, and the start ---------- */
-const PAW = window.PAW = { get R() { return R; }, get chart() { return chart; }, get song() { return song; }, get diff() { return diff; }, get P() { return P; }, setSong, setDiff, choose, begin, goWorld, openMenu, draw, finish, songAt, dailyOf, starTotal, cfg, poster, freeze: null, Sound };   // for tests and the console
+const PAW = window.PAW = { get R() { return R; }, get chart() { return chart; }, get song() { return song; }, get diff() { return diff; }, get P() { return P; }, setSong, setDiff, choose, begin, goWorld, openMenu, draw, finish, songAt, dailyOf, starTotal, cfg, poster, get LES() { return LES; }, openLessons, freeze: null, Sound };   // for tests and the console
 const press1 = (id, f) => $(id).addEventListener('click', f);
-press1('play', goOn); press1('how', () => { stopPreview(); openHow(['line', 'dog', 'cat', 'pig', 'band', 'duck', 'frog', 'owl'], false); }); press1('other', openMenu); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', showPicture); press1('keep', sharePicture); press1('toEnd', () => page('end'));
+press1('toHow', () => openLessons(LESSONS.map(l => l.id), false)); press1('lessonNext', () => { $('lessonNext').blur(); lessonGo(LES.i + 1); }); press1('lessonOut', lessonOut); addEventListener('focus', lessonWake); document.addEventListener('visibilitychange', () => document.hidden || lessonWake()); press1('other', openMenu); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', showPicture); press1('keep', sharePicture); press1('toEnd', () => page('end'));
 press1('syncMinus', () => setSync(syncMs - 10)); press1('syncPlus', () => setSync(syncMs + 10)); press1('syncFix', e => setSync(syncMs + +e.target.dataset.by));
 press1('prevWorld', () => goWorld(world - 1)); press1('nextWorld', () => goWorld(world + 1)); press1('go', go); press1('daily', playDaily); press1('toHats', () => openHats()); press1('toOptions', openOptions); press1('tuneNow', openTune); press1('tuneAgain', openTune); press1('tuneOk', openMenu);
 for (const b of document.querySelectorAll('.back')) b.addEventListener('click', openMenu);

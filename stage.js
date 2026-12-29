@@ -137,7 +137,7 @@ function drawAsked(n, now) {
 function drawWait() {
   const n = R.wait, x = mid(n.lane), t = performance.now() / 1000, q = calm.matches ? 0.5 : Math.abs(Math.sin(t * 4)), col = COLOR[animalOf(n.lane)], h = V.pad - 16, size = Math.min(40, V.lane * 0.3);
   g.globalAlpha = 0.25 + 0.45 * q; g.fillStyle = col; g.beginPath(); g.roundRect(x - V.lane / 2 + 5, V.line + 8, V.lane - 10, h, 18); g.fill(); g.globalAlpha = 1; g.strokeStyle = INK; g.lineWidth = 3 + 2 * q; g.stroke();
-  const text = hasKeys ? 'DFJK'[n.lane] : 'แตะ!', y = V.line + 14 + size * 0.6 + q * 5; g.font = `700 ${size * (hasKeys ? 1.3 : 1)}px Bai,sans-serif`; g.lineJoin = 'round'; g.lineWidth = size * 0.24; g.strokeStyle = '#190c28'; g.strokeText(text, x, y); g.fillStyle = INK; g.fillText(text, x, y);
+  const keys = byKeys(), text = keys ? 'DFJK'[n.lane] : 'แตะ!', y = V.line + 14 + size * 0.6 + q * 5; g.font = `700 ${size * (keys ? 1.3 : 1)}px Bai,sans-serif`; g.lineJoin = 'round'; g.lineWidth = size * 0.24; g.strokeStyle = '#190c28'; g.strokeText(text, x, y); g.fillStyle = INK; g.fillText(text, x, y);
 }
 /* what the rules say about guests and ducks. true: it was one of these */
 function stageEvent(e, now) {

@@ -7,6 +7,7 @@ let song, chart, BEAT, LOOK;    // what is played now: setSong(). BEAT follows t
 let diff = 1;                   // which of DIFFS
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const hasKeys = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const byKeys = () => hasKeys && !(window.PIANO && window.PIANO.used);   // are D F J K shown? Not to somebody at a piano, where D and F are other keys
 const DEBUG = location.hash === '#debug';
 
 const LATE_INPUT = 45000;     // a tap may reach the page a little after it happened
@@ -29,6 +30,7 @@ let endedAt = 0, today = null;    // today: the song of the day, while it is bei
 function useChart(what, c, d) { song = what; chart = c; diff = d; BEAT = chart.beatUs; LOOK = Math.round(chart.look / cfg.speed); waySong(); }
 function setSong(id, d = diff, how) { const own = typeof ownSong === 'function' && ownSong(id); if (own) return useChart(own, ownChart(own, d), d); const x = songOf(id); useChart({ ...x, look: WORLDS[x.world].look }, buildChart(x.id, d, how), d); }
 let R = null;                 // the round being played
+let LES = null;               // the lessons that are open: lessons.js
 const pets = new Image(); pets.crossOrigin = 'anonymous'; pets.src = 'assets/pets.png';
 
 /* ---------- the clock: song time follows the sound, on the computer's clock ---------- */
@@ -37,6 +39,10 @@ const inputAt = ms => songAt(ms) - syncMs * 1000;
 const audioAt = us => R.t0 + us / 1e6;
 
 /* ---------- a round ---------- */
+/* everything the game keeps about one round. t0: when it begins on the audio clock · first: its first tap, in song time */
+const newRound = (t0, first) => ({ round: createRound(chart), trip: createTrip(BEAT), catches: [null, null], t0, zeroMs: Sound.heardMs(t0), clocks: [], settleUntil: first - BEAT / 2, first, locked: false, wait: null, over: false, paused: false, frozen: 0, todo: [], held: {}, sounds: {}, echoes: new Map(),
+    words: [], fx: [], run: 0, bad: [-1e9, -1e9, -1e9, -1e9], flash: [-1e9, -1e9, -1e9, -1e9], purr: null, dream: -1e12, dreamEnd: -1e12, oops: [-1e9, -1e9, -1e9], jumps: [null, null, null], cheer: 0, woke: -1e12, lamp: -1e12, ring: -1e12, over4: null, story: 0,
+    joined: [-1e12, -1e12, -1e12, -1e12], left: [-1e12, -1e12, -1e12, -1e12], on: [false, false, false, false], fullAt: null, light: 0, done: null, shake: -1e12, runners: [] });
 let starting = false;
 async function startRound() {
   if (starting || (R && !R.over)) return;
@@ -47,9 +53,7 @@ async function startRound() {
   stopPreview(); Sound.newBus(); Sound.wet((COLOURS[song.look] || {}).wet || 0.16);
   /* counted in up to the first tap: the empty beats many songs begin with are part of it */
   BEAT = chart.beatUs; const want = chart.beats === 3 || rounds++ ? 3 : 4, first = Math.min(...chart.notes.filter(n => !n.grey).map(n => n.at), ...chart.rolls.map(x => x.at)), lead = Math.min(want, Math.floor(chart.beat(first) + 1e-6)), count = want - lead, t0 = Sound.now() + 0.25 + count * BEAT / 1e6;
-  R = { round: createRound(chart), trip: createTrip(BEAT), catches: [null, null], t0, zeroMs: Sound.heardMs(t0), clocks: [], settleUntil: first - BEAT / 2, first, locked: false, wait: null, over: false, paused: false, frozen: 0, todo: [], held: {}, sounds: {}, echoes: new Map(),
-    words: [], fx: [], run: 0, bad: [-1e9, -1e9, -1e9, -1e9], flash: [-1e9, -1e9, -1e9, -1e9], purr: null, dream: -1e12, dreamEnd: -1e12, oops: [-1e9, -1e9, -1e9], jumps: [null, null, null], cheer: 0, woke: -1e12, lamp: -1e12, ring: -1e12, over4: null, story: 0,
-    joined: [-1e12, -1e12, -1e12, -1e12], left: [-1e12, -1e12, -1e12, -1e12], on: [false, false, false, false], fullAt: null, light: 0, done: null, shake: -1e12, runners: [] };
+  R = newRound(t0, first);
   wayStart(); planBand(count, lead);
   ARC.x = null; page('hud');
   document.activeElement && document.activeElement.blur();
@@ -66,12 +70,12 @@ function feedBand() {
 }
 
 /* one page at a time; the road and the lanes stay behind it */
-function page(name) { for (const p of ['menu', 'start', 'pause', 'end', 'hud', 'options', 'wardrobe', 'tune', 'picture']) $(p).hidden = p !== name && !(p === 'hud' && name === 'pause'); document.body.dataset.page = name; }
+function page(name) { for (const p of ['menu', 'lesson', 'pause', 'end', 'hud', 'options', 'wardrobe', 'tune', 'piano', 'picture']) $(p).hidden = p !== name && !(p === 'hud' && name === 'pause'); document.body.dataset.page = name; }
 function setSync(ms) { syncMs = Math.max(-300, Math.min(400, Math.round(ms))); store.set('sync', syncMs); showSync(null); }
 function leave() { if (R && !R.over) openMenu(); }
 /* a pause stops the audio clock itself, so every sound already planned keeps its place in the song */
 function pause() {
-  if (!R || R.over) return;
+  if (LES) return lessonRest(); if (!R || R.over) return;
   clearTimeout(R.waking); if (R.wait) { R.wait = null; R.paused = true; }
   if (!R.paused) {
     const ms = performance.now();
@@ -95,11 +99,11 @@ function resume() {
   count();
 }
 /* a new player's first dog, cat and pig note waits on the line until it is tapped: everything else stands still, like in a pause */
-const KINDS = ['dog', 'cat', 'pig'], knows = k => taught.includes(k), learn = k => { if (!knows(k)) { taught.push(k); store.set('taught', taught); } };
+const KINDS = ['dog', 'cat', 'pig'], knows = k => taught.includes(k), learn = k => { if (!knows(k) && !watching()) { taught.push(k); store.set('taught', taught); } };
 function waitFor(now) {
-  const n = R.round.state.notes.find(n => !n.grey && n.state === 'open' && n.at <= now && !knows(KINDS[animalOf(n.lane)])); if (!n) return false;
+  const n = R.round.state.notes.find(n => !n.grey && n.state === 'open' && n.at <= now && (LES ? lessonWaits(n) : !knows(KINDS[animalOf(n.lane)]))); if (!n) return false;
   R.wait = n; R.frozen = n.at; R.paused = true; Sound.ctx.suspend();
-  const key = `กด ${'DFJK'[n.lane]}`; tell(hasKeys ? (n.hold ? `${key} ค้างไว้|จนหมูเคี้ยวหมด` : `โน้ตถึงเส้นแล้ว ${key}`) : n.hold ? 'แตะช่องหมูค้างไว้|จนเคี้ยวหมด' : `โน้ตถึงเส้นแล้ว แตะช่อง${['หมา', 'แมว'][animalOf(n.lane)]}`, '', 9); return true;
+  const key = `กด ${'DFJK'[n.lane]}`; tell(byKeys() ? (n.hold ? `${key} ค้างไว้|จนหมูเคี้ยวหมด` : `โน้ตถึงเส้นแล้ว ${key}`) : n.hold ? 'แตะช่องหมูค้างไว้|จนเคี้ยวหมด' : `โน้ตถึงเส้นแล้ว แตะช่อง${['หมา', 'แมว'][animalOf(n.lane)]}`, '', 9); return true;
 }
 async function goFrom(n) {
   const round = R; R.wait = null; if (!await Sound.unlock() || R !== round || R.over) return void (R === round && (R.wait = n));
@@ -109,7 +113,7 @@ function problem(text) { $('problem').textContent = text; $('problem').hidden = 
 
 /* ---------- taps ---------- */
 function press(lane, ms, at) {
-  if (!R || R.over) return; if (R.wait) { if (lane === R.wait.lane) goFrom(R.wait); return; } if (R.paused) return;
+  if (!R || R.over) return; if (at == null && watching()) return lessonEager(); if (R.wait) { if (lane === R.wait.lane) goFrom(R.wait); return; } if (R.paused) return;
   const us = at == null ? inputAt(ms) : at, x = R.round.press(lane, us);
   R.flash[lane] = songAt(performance.now());
   const now = Sound.now();
@@ -118,7 +122,7 @@ function press(lane, ms, at) {
     if (lane === 0) { Sound.hit('kick', now, 0.75); Sound.hit('stick', now, 0.25); if (n.tone) Sound.note('key', n.tone, now, 0.7, 0.7); }
     else if (lane === 3) { if (n.tune) Sound.note('key', n.tune, now, n.len / 1e6, 0.7); if (R.sounds.pig) R.sounds.pig.stop(); R.sounds.pig = Sound.note('bass', n.tone + 12, now, 0, 0.6); Sound.note('bass', n.tone, now, 0.5, 0.35); }
     else Sound.note('key', n.tone, now, 0.7, 0.7);
-    if (cfg.buzz && navigator.vibrate) navigator.vibrate(x.grade === 'perfect' ? 12 : 6);
+    if (cfg.buzz && navigator.vibrate && !watching()) navigator.vibrate(x.grade === 'perfect' ? 12 : 6);
   } else if (x.kind === 'duck') { const k = x.roll.count - 1; Sound.hit('wood', now, 0.5); if (!x.over) Sound.note('mar', x.roll.tones[k % x.roll.tones.length], now, 0.4, 0.55); }
   else if (x.kind === 'extra') Sound.hit('hat', now, 0.12);
   else if (x.kind === 'free') Sound.hit('stick', now, 0.2);   // warming up
@@ -131,6 +135,7 @@ function release(lane, ms) {
 }
 const fingers = new Map();
 canvas.addEventListener('pointerdown', e => {
+  if (lessonWake()) return;
   if (!R) return menuTouch(e);
   if (R.over || (R.paused && !R.wait)) return;
   const lane = laneAt(e.clientX); if (lane == null) return;
@@ -142,19 +147,21 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
 });
 const keysDown = new Set();
 addEventListener('keydown', e => {
+  if (LES && lessonKey(e)) return;
   if (!R || R.over) return menuKey(e);
   if (e.code === 'Escape' && !e.repeat) return R.paused && !R.wait ? resume() : pause();
   if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && R.paused && !R.wait && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); return resume(); }   // Space does nothing during a song
   const lane = KEYS[e.code]; if (lane == null || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !R || R.over || (R.paused && !R.wait)) return;
-  e.preventDefault(); keysDown.add(e.code); R.held[lane] = true; press(lane, e.timeStamp);
+  e.preventDefault(); if (window.PIANO) window.PIANO.used = false; keysDown.add(e.code); R.held[lane] = true; press(lane, e.timeStamp);
 });
 addEventListener('keyup', e => { if (keysDown.delete(e.code)) letGo(KEYS[e.code], e.timeStamp); });
 /* a lane is let go only when no finger and no key is on it any more */
 function letGo(lane, ms) {
-  if ([...fingers.values()].includes(lane) || [...keysDown].some(k => KEYS[k] === lane)) return;
+  if ([...fingers.values()].includes(lane) || [...keysDown].some(k => KEYS[k] === lane) || (window.PIANO && [...PIANO.down.values()].includes(lane))) return;
   if (R) R.held[lane] = false;
   release(lane, ms);
 }
+canvas.addEventListener('click', () => lessonWake());   // a phone lets the sound begin on a click only
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); stopPreview(); } });
 addEventListener('blur', pause);
@@ -223,7 +230,7 @@ function show(kind, lane, at) { R.fx.push({ kind, lane, at, seed: seeds++ % 997,
 /* a note missed and the late tap that was meant for it are one slip, and are shown once */
 function slipped(kind, lane, us, now) {
   const what = R.trip.slip(kind, lane, us); R.run = 0; if (!what) return;
-  if (what === 'ufo') R.shake = now; waySlip(what, animalOf(lane), now); R.bad[lane] = now; word(lane, WORD.miss, 'miss', now); show('miss', lane, now);
+  if (what === 'ufo') R.shake = now; if (!LES || LES.L.road) waySlip(what, animalOf(lane), now); R.bad[lane] = now; word(lane, WORD.miss, 'miss', now); show('miss', lane, now);
 }
 /* Thai has no spaces between words: break lines only where the sentence has one, or at a | that nobody sees */
 function phrases(el, text) { const box = document.createElement('span'); box.append(...text.split(/( |\|)/).map(t => { if (t === ' ') return t; const s = document.createElement(t === '|' ? 'wbr' : 'span'); if (t !== '|') { s.className = 'nb'; s.textContent = t; } return s; })); el.replaceChildren(box); }
@@ -251,7 +258,7 @@ function resize() {
   document.body.classList.toggle('wide', wide);
   document.documentElement.style.setProperty('--half', w / 2 + 'px');
   document.documentElement.style.setProperty('--road', H - floor + 'px');
-  lanes = null;
+  if (LES) lessonView(V); lanes = null;
 }
 let lanes = null;
 addEventListener('resize', () => { if (typeof WAY !== 'undefined') resize(); });   // not before every file is here
@@ -299,8 +306,9 @@ function paintLanes(dream) {
 function draw(now) {
   const { d, line } = V, S = R && R.round.state;
   g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (!R) return drawMenuScene();
+  if (!R || LES && !LES.L) return drawMenuScene();
   BEAT = chart.beatLen(now); if (!lanes || lanes.look !== song.look) { lanes = [paintLanes(false), paintLanes(true)]; lanes.look = song.look; }
+  if (LES) return drawLesson(now, S);
   const dream = Math.min(smooth((now - R.dream) / 500000), smooth((R.dreamEnd - now) / 600000)), jolt = calm.matches || !cfg.shake ? 0 : Math.max(0, 1 - (now - R.shake) / 380000) ** 2;
   if (now >= R.shake && jolt > 0) g.translate(Math.sin(now / 9000) * 7 * jolt, Math.cos(now / 7000) * 5 * jolt);
   const c = R.round.asking(); R.light += ((S.level + (c && S.level < 4 ? c.lit / c.need * 0.8 : 0)) / 4 - R.light) * 0.04; V.menu = false; V.sh = V.floor;
@@ -367,7 +375,7 @@ function drawPads(now, S) {
     const bad = R ? clamp01((now - R.bad[i]) / 420000) : 1, shake = bad < 1 && !calm.matches ? Math.sin(bad * 26) * 4 * (1 - bad) : 0;
     pad(V.x + i * V.lane + gap + shake, V.lane - gap * 2, COLOR[animalOf(i)], on && bad >= 1, bad);
   }
-  if (hasKeys) {
+  if (byKeys()) {
     g.font = `700 ${Math.min(40, V.lane * 0.26)}px Bai,sans-serif`;
     for (let i = 0; i < 4; i++) { g.globalAlpha = asleep && (i === 1 || i === 2) ? 0 : 0.9; g.fillStyle = INK; g.fillText('DFJK'[i], V.x + i * V.lane + V.lane * 0.17, V.line + V.pad * 0.34); }
     g.globalAlpha = 1;
@@ -409,7 +417,7 @@ function drawAnimals(now, S) {
     if (c) { const who = castAt((c.who < 0 ? S.level : c.who) % 4), come = smooth((now - nap.start + 140000) / 300000); g.drawImage(glow(CAST[who].color), mid(2) - 34 * V.zoom, foot - 46 * V.zoom, 68 * V.zoom, 56 * V.zoom); drawGuest(who, mid(2), foot + (1 - come) * 50 * V.zoom, V.zoom, beat, 1, clamp01((now - R.ring) / 240000)); }
     g.fillStyle = '#e8e0ff'; for (let i = 0; i < 3; i++) { const u = calm.matches ? 0.5 : ((now / 1900000 + i / 3) % 1 + 1) % 1; g.globalAlpha = Math.sin(Math.PI * u); g.font = `700 ${13 + u * 12}px Bai,sans-serif`; g.fillText('z', at + V.zoom * 12 + u * 16, foot - V.zoom * 16 - u * (V.pad * 0.34)); } g.globalAlpha = 1;
   } else {
-    const list = S.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2)), i = list.findIndex(n => n.at > now), next = list[i < 0 ? list.length - 1 : i], last = list[i < 0 ? list.length - 1 : Math.max(0, i - 1)];
+    const list = S.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2)), i = list.findIndex(n => n.at > now), next = list[i < 0 ? list.length - 1 : i] || { lane: 1.5 }, last = list[i < 0 ? list.length - 1 : Math.max(0, i - 1)] || next;
     const a = mid(last.lane), b = mid(next.lane), u = i <= 0 ? 1 : smooth((now - last.at) / Math.min(520000, Math.max(1, next.at - last.at))), woke = now - R.woke < 900000;
     const going = u < 1 && a !== b, p = pose(1, now), leap = going && !calm.matches ? Math.sin(Math.PI * u) * 13 : 0;   // from lane to lane it leaps
     if (woke) sprite(6, 3, center, foot + 7 * V.zoom, 1, { ...p, tilt: 0 });
@@ -503,12 +511,12 @@ function step() {
   }
   if (Sound.ctx.state !== 'running') return pause();
   if (waitFor(songAt(performance.now()))) return;
-  feedBand();
+  feedBand(); if (LES) lessonStep(songAt(performance.now()));
   for (const x of R.round.state.rolls) if (!x.told && songAt(performance.now()) > x.at - BEAT * 2) { x.told = true; tell('เป็ดมาแล้ว รัวช่องกลาง!', 1, 6); }
   for (const n of R.round.state.notes) if (n.grey && !n.rung && songAt(performance.now()) >= n.at) { n.rung = true; R.ring = n.at; }
   R.round.advance(songAt(performance.now()) - syncMs * 1000 - LATE_INPUT); events();
   if (R.story && performance.now() > R.story) tell('');
-  if (songAt(performance.now()) > chart.endUs + 1100000) finish();
+  if (LES) return lessonEnd(songAt(performance.now())); if (songAt(performance.now()) > chart.endUs + 1100000) finish();
 }
 function frame() {
   requestAnimationFrame(frame);
