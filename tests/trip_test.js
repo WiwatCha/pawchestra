@@ -15,6 +15,8 @@ test('a slip goes back: hole, peel, and a UFO for two in a row', () => {
 test('a missed note and the late tap meant for it are one slip', () => {
   const t = createTrip(B); assert.ok(t.slip('miss', 1, 0)); assert.equal(t.slip('extra', 1, 100000), ''); assert.equal(t.state.slips, 1);
   assert.ok(t.slip('extra', 2, 200000)); assert.equal(t.state.slips, 2);
+  /* the wrong lane at the time of a note: that note is missed, and that is all */
+  const w = createTrip(B); assert.ok(w.slip('extra', 2, 1000000)); assert.equal(w.slip('miss', 1, 1050000), ''); assert.equal(w.state.slips, 1); assert.ok(w.slip('extra', 2, 3000000)); assert.ok(w.slip('miss', 1, 3300000)); assert.equal(w.state.slips, 3);
 });
 test('right taps win the road back, and nobody walks past the start or the star', () => {
   const t = createTrip(B); for (let i = 0; i < 50; i++) t.right(); t.slip('miss', 0, 0); const a = t.at(0.6); for (let i = 0; i < 4; i++) t.right(); assert.ok(t.at(0.6) > a); assert.ok(Math.abs(t.at(0.6) - 0.6) < 1e-9);

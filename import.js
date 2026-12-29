@@ -103,7 +103,7 @@ function ownChart(own, d) {
   const tune = line.map((t, i) => ({ beat: t.beat, bar: Math.floor(t.beat / N + 1e-9), tone: t.tone + up, beats: Math.max(grid, Math.min(4, i + 1 < line.length ? line[i + 1].beat - t.beat : 4, Math.max(grid, Math.round(t.len / grid) * grid))) }));
   const chords = []; for (let b = 0; b < bars * N; b++) { const c = data.chords[Math.min(data.chords.length - 1, start + b)], o = chords[chords.length - 1]; if (o && b % N && o.root === c.root && o.kind === c.kind) o.beats++; else chords.push({ root: c.root, kind: c.kind, beat: b, beats: 1 }); }
   const x = { N, bars, tune, chords, clock: clockFrom(at), ...ownCalls(tune, N, bars, at[bars * N] / 1e6, full), fill: DIFFS[d].fill, double: d === 2, lend: d === 0, rate: [3, 4.4, 5.6][d], gapOf: () => [540, 290, 185][d] };
-  const c = invite(wrap(x, arrange(x), { id: own.id, diff: d, look: DIFFS[d].look, groove: N === 3 ? 'waltz' : 'pop', clip: own.audio ? { blob: own.audio, from: t0, own } : null }), d === 2 ? ['duck', 'frog', 'owl'] : d === 1 ? ['duck', 'frog'] : ['duck'], d);
+  const c = invite(wrap(x, arrange(x), { id: own.id, diff: d, look: DIFFS[d].look, groove: N === 3 ? 'waltz' : 'pop', order: [[0, 1, 2, 3], [1, 0, 3, 2], [2, 1, 3, 0], [3, 0, 2, 1]][[...own.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 4], clip: own.audio ? { blob: own.audio, from: t0, own } : null }), d === 2 ? ['duck', 'frog', 'owl'] : d === 1 ? ['duck', 'frog'] : ['duck'], d);
   ownCharts.set(key, c); return c;
 }
 

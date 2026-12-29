@@ -114,11 +114,17 @@ test('missing three notes in ten still brings musicians on stage, on every song 
     const c = buildChart(s.id, diff), run = p => { const r = createRound(c); for (const n of c.notes) { if (n.grey) continue; r.advance(n.at); if (rnd() > p) r.press(n.lane, n.at); } r.advance(c.endUs + 1e6); return r.result().level; }; const a = run(0.3), b = run(0.62); if (!a) none++; sum += a; poor += b; k++;
   } assert.ok(none / k < 0.03, `${none} of ${k} rounds without a guest`); assert.ok(sum / k > 2.5, String(sum / k)); assert.ok(poor / k < 1.6, String(poor / k));
 });
-test('the last lamp is lit by the answer, a wrong tap puts one out, an unanswered guest leaves and is the one who comes back', () => {
-  const c = buildChart('twinkle'), r = createRound(c), k = r.state.calls[0], at = c.barAt[k.bar] + 100000; r.advance(at); assert.equal(k.state, 'calling'); assert.equal(k.who, 0); k.lit = k.need - 1; const dog = c.notes.find(n => n.lane === 0 && n.bar === k.bar && c.notes.some(g => g.grey && g.at === n.next));
-  r.advance(dog.at); r.press(0, dog.at); r.advance(dog.next + 1); assert.equal(k.lit, k.need - 1); assert.equal(k.state, k.from <= dog.next + 1 ? 'answering' : 'calling');
-  r.advance(k.from + 1000); const before = k.lit; let t = k.from + 1000; while (c.notes.some(n => n.lane === 3 && Math.abs(n.at - t) < 460000)) t += 50000; r.press(3, t); assert.equal(k.lit, before - 1);
-  r.advance(k.to + 400000); r.advance(k.to + 420000); assert.equal(k.state, 'left'); assert.equal(r.state.level, 0); const second = r.state.calls[1]; r.advance(c.barAt[second.bar] + 1); assert.equal(second.who, 0);
+test('the dog lights one lamp at most before the answer, a wrong tap puts one out, an unanswered guest leaves and comes back', () => {
+  for (const id of ['twinkle', 'jacques', 'tell']) { const c = buildChart(id), r = createRound(c), k = r.state.calls[0]; for (const n of c.notes) if (n.lane === 0 && n.at < k.from) { r.advance(n.at); r.press(0, n.at); } r.advance(k.from + 1000); r.advance(k.from + 2000); assert.equal(k.state, 'answering', id); assert.equal(k.lit, 1, id);
+    let t = k.from + 1000; while (c.notes.some(n => n.lane === 3 && Math.abs(n.at - t) < 460000)) t += 50000; r.press(3, t); assert.equal(k.lit, 0);
+    r.advance(k.to + 400000); r.advance(k.to + 420000); assert.equal(k.state, 'left'); assert.equal(r.state.level, 0); const second = r.state.calls[1]; r.advance(c.barAt[second.bar] + 1); assert.equal(second.who, 0); }
+});
+test('the whole band wants every note, with one to spare when the dog has helped', () => {
+  const c = buildChart('tell'), go = skip => { const r = createRound(c), k = r.state.calls[4], left = new Set(k.notes.slice(2, 2 + skip).map(n => n.id)); for (const n of c.notes) if (!n.grey && !left.has(n.id)) { r.advance(n.at); r.press(n.lane, n.at); } r.advance(c.endUs + 1e6); return r.result(); };
+  assert.equal(go(0).answered, 5); assert.equal(go(0).level, 4); assert.equal(go(1).answered, 5); assert.equal(go(2).answered, 4); assert.equal(go(2).level, 4);
+});
+test('drumming on for a moment after the ducks does not wake the cat', () => {
+  let some = 0; for (const s of SONGS) for (const d of [0, 1, 2]) { const c = buildChart(s.id, d); for (const x of c.rolls) { const nap = c.naps.find(b => b === x.bar + 1); if (nap == null) continue; some++; const r = createRound(c); r.advance(x.at + x.len + 1000); assert.equal(r.press(1, x.at + x.len + 390000).kind, 'free'); assert.equal(r.press(2, x.at + x.len + 700000).kind, 'woken'); } } assert.ok(some > 10, String(some));
 });
 test('a good answer can be finished before its last note, on every song', () => { for (const s of SONGS) for (const d of [0, 1, 2]) for (const k of createRound(buildChart(s.id, d)).state.calls) assert.ok(k.need < k.notes.length && k.need >= 2, `${s.id} ${d}`); });
 /* ---------- the ducks ---------- */

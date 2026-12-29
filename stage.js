@@ -55,8 +55,8 @@ function playing(id, beat) {
   return { f: q < 0.45 ? 1 : 0, up: 0, flat: 0.08 * Math.max(0, 1 - q * 3), tilt: Math.sin(b * Math.PI / 2) * 0.04 };
 }
 /* i: which guest · foot: where it stands · z: dots · on: 0 silhouette to 1 there · hop: 0 to 1, the jump when it arrives or plays a note */
-function drawGuest(i, x, foot, z, beat, on, hop = 1) {
-  const id = CAST[i].id, m = on > 0 ? playing(id, beat) : { f: 0, up: 0, flat: 0, tilt: 0 }, w = 48 * z, h = 44 * z, snap = v => Math.round(v * V.d) / V.d, up = (m.up + (hop < 1 && !calm.matches ? Math.sin(Math.PI * hop) * 16 : 0)) * z;
+function drawGuest(i, x, foot, z, beat, on, hop = 1, high = 16) {
+  const id = CAST[i].id, m = on > 0 ? playing(id, beat) : { f: 0, up: 0, flat: 0, tilt: 0 }, w = 48 * z, h = 44 * z, snap = v => Math.round(v * V.d) / V.d, up = (m.up + (hop < 1 && !calm.matches ? Math.sin(Math.PI * hop) * high : 0)) * z;
   g.save(); g.translate(snap(x), snap(foot - up)); g.rotate(m.tilt); g.scale(1 + m.flat, 1 - m.flat);
   if (on < 1) { g.globalAlpha = 0.75 * (1 - on); g.drawImage(shadowPic(id), -w / 2, -h, w, h); }
   if (on > 0) { g.globalAlpha = on; g.drawImage(guestPic(id, m.f), -w / 2, -h, w, h); }
@@ -64,9 +64,9 @@ function drawGuest(i, x, foot, z, beat, on, hop = 1) {
 }
 /* what the stage is doing for guest i at this moment */
 function guestNow(i, now, S) {
-  const on = R.on[i], c = R.round.asking(), here = !on && c && c.who === i && c.state === 'answering';   // it asked, and now it listens from its place
+  const on = R.on[i], c = R.round.asking(), here = !on && c && castAt(c.who) === i && c.state === 'answering';   // it asked, and now it listens from its place
   if (here) return { on: smooth((now - c.from) / 260000), lit: 0, hop: clamp01((now - c.from) / 420000), fresh: 0, calm: true };
-  const u = on ? 1 : R.done && R.done.call.who === i && R.done.call.state === 'left' ? 1 - smooth((now - R.done.at) / 420000) : 0;
+  const u = on ? 1 : R.done && castAt(R.done.call.who) === i && R.done.call.state === 'left' ? 1 - smooth((now - R.done.at) / 420000) : 0;
   return { on: u, lit: on ? 1 : 0, hop: on ? clamp01((now - R.joined[i]) / 480000) : 1, fresh: on ? Math.max(0, 1 - (now - R.joined[i]) / 900000) : 0, calm: !on };
 }
 /* beside the lanes: two on each side, on risers */
@@ -87,7 +87,7 @@ function drawStage(now, S) {
 function drawFaces(now, S) {
   const z = V.face, beat = chart.beat(now), foot = V.top - 1;
   g.fillStyle = '#0b0614'; g.globalAlpha = 0.45; g.fillRect(0, 0, V.W, V.top); g.globalAlpha = 1;
-  for (let i = 0; i < 4; i++) { const a = guestNow(i, now, S), x = mid(i); if (a.lit) { g.globalAlpha = 0.4 + 0.6 * a.fresh; g.drawImage(glow(COLOR[0]), x - 32 * z, foot - 44 * z, 64 * z, 48 * z); g.globalAlpha = 1; } drawGuest(i, x, foot, z, a.calm ? 0 : beat, a.on, a.hop); }
+  for (let i = 0; i < 4; i++) { const a = guestNow(i, now, S), x = mid(i); if (a.lit) { g.globalAlpha = 0.4 + 0.6 * a.fresh; g.drawImage(glow(COLOR[0]), x - 32 * z, foot - 44 * z, 64 * z, 48 * z); g.globalAlpha = 1; } drawGuest(i, x, foot, z, a.calm ? 0 : beat, a.on, a.hop, 5); }   // a low jump: the score is right above
   const l = g.createLinearGradient(0, 0, V.W, 0); l.addColorStop(0, '#a8683c'); l.addColorStop(0.5, '#ffcf8a'); l.addColorStop(1, '#a8683c'); g.fillStyle = l; g.fillRect(0, V.top - 2, V.W, 3);
 }
 /* the edges of the lanes glow more with every guest, and breathe with the beat */
@@ -99,7 +99,7 @@ function drawEdges(now, S) {
 /* the lamps along the front of the stage: how many right taps the guest still waits for, or how many ducks are still to cross */
 function lampsNow(now, S) {
   const x = S.rolls.find(x => now > x.at - BEAT * 2 && now < x.at + x.len + 400000); if (x) return { need: x.need, lit: Math.min(x.count, x.need), show: Math.min(smooth((now - x.at + BEAT * 2) / 250000), smooth((x.at + x.len + 400000 - now) / 250000)), pop: R.runners.length ? R.runners[R.runners.length - 1].at : -1e12, up: true, full: x.count >= x.need };
-  const c = R.round.asking(); if (c) return { need: c.need, lit: c.lit, show: smooth((now - c.nap.start) / 250000), pop: R.lamp, up: R.lampBy > 0 };
+  const c = R.round.asking(); if (c) return { need: c.need, lit: c.lit, show: smooth((now - c.nap.start) / 250000), pop: R.lamp, up: R.lampBy > 0, wave: c.state === 'answering' ? (now - c.from) / 700000 : 2 };
   const d = R.done, t = d && now - d.at; if (!d || t > 1100000) return null; const won = d.call.state === 'joined'; return { need: d.call.need, lit: d.call.lit, show: 1 - smooth((t - (won ? 700000 : 200000)) / 300000), pop: d.at, up: won, full: won };
 }
 const lampR = () => Math.round(Math.max(6, Math.min(V.lane * 0.085, 13)));
@@ -110,15 +110,17 @@ function drawLamps(now, S) {
     const x = V.x + V.w / 2 + (i - (L.need - 1) / 2) * step, on = i < L.lit, fresh = !calm.matches && (L.full ? 1 : (L.up ? i === L.lit - 1 : i === L.lit) ? 1 : 0) * (1 - u), R0 = r * (1 + (on ? 0.5 : -0.3) * fresh);
     if (on) { g.globalAlpha = L.show * (0.75 + 0.25 * fresh); g.drawImage(glow(FX.GOLD), x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2); g.globalAlpha = L.show; }
     const l = g.createLinearGradient(0, y - R0, 0, y + R0); l.addColorStop(0, on ? '#fffbe0' : '#5a4a72'); l.addColorStop(1, on ? '#ffb93c' : '#2c2140'); g.fillStyle = l; g.beginPath(); g.arc(x, y, R0, 0, 7); g.fill();
+    /* the answer begins: a wave of light runs over the lamps that are still to be lit */
+    if (!on && L.wave < 1.3 && !calm.matches) { const a = 1 - Math.abs(L.wave * 1.3 - (i + 0.5) / L.need) * 4; if (a > 0) { g.globalAlpha = L.show * a; g.strokeStyle = FX.GOLD; g.lineWidth = Math.max(2, r / 4); g.beginPath(); g.arc(x, y, r * 1.1, 0, 7); g.stroke(); g.globalAlpha = L.show; } }
     g.fillStyle = on ? '#ffffff' : '#8c7ba8'; g.fillRect(Math.round(x - R0 * 0.45), Math.round(y - R0 * 0.55), px * 2, px);
   }
   g.globalAlpha = 1;
 }
 /* the bars of the answer: gold along both sides, so it is seen coming */
-const answering = n => R.round.state.calls.some(c => c.bar === n.asked && c.state !== 'joined' && c.state !== 'left');
+const answering = n => R.round.state.calls.some(c => c.bar === n.asked && c.state !== 'left');
 function drawAnswer(now, S) {
   for (const c of S.calls) {
-    if (c.state === 'joined' || c.state === 'left' || c.from > now + LOOK || c.to < now) continue; const y0 = Math.max(V.top, yAt(c.to, now)), y1 = Math.min(V.line, yAt(c.from, now)); if (y1 <= y0) continue;
+    if (c.state === 'left' || c.from > now + LOOK || c.to < now) continue; const y0 = Math.max(V.top, yAt(c.to, now)), y1 = Math.min(V.line, yAt(c.from, now)); if (y1 <= y0) continue;
     g.fillStyle = '#ffd76a14'; g.fillRect(V.x, y0, V.w, y1 - y0); g.fillStyle = '#ffd76acc'; const w = Math.max(3, Math.round(V.lane * 0.035)); g.fillRect(V.x, y0, w, y1 - y0); g.fillRect(V.x + V.w - w, y0, w, y1 - y0);
   }
 }
@@ -127,7 +129,7 @@ const inked = (r, color, at) => { for (const [x, y, w, h] of at) r('#160c26', x 
 const askedPic = color => pix('asked' + color, 14, 15, r => { inked(r, color, [[4, 1, 9, 3], [4, 4, 2, 7], [11, 4, 2, 6], [1, 10, 5, 4], [8, 9, 5, 4]]); r('#ffffffaa', 5, 2, 6, 1); r('#ffffffaa', 2, 11, 2, 1); r('#ffffffaa', 9, 10, 2, 1); });
 const pawPic = () => pix('paw', 11, 10, r => inked(r, '#ffb454', [[1, 3, 2, 2], [3, 1, 2, 2], [6, 1, 2, 2], [8, 3, 2, 2], [3, 5, 5, 3], [4, 4, 3, 5]]));
 function drawAsked(n, now) {
-  if (n.at < now) return; const S = R.round.state, c = S.calls.find(c => c.bar === n.bar), who = c ? c.who < 0 ? S.level : c.who : 9, nap = S.naps.find(x => x.bar === n.bar); if (nap && nap.state === 'woken' && !c) return;
+  if (n.at < now) return; const S = R.round.state, c = S.calls.find(c => c.bar === n.bar), who = c ? castAt(c.who < 0 ? S.level : c.who) : 9, nap = S.naps.find(x => x.bar === n.bar); if (nap && nap.state === 'woken' && !c) return;
   const p = askedPic(who < 4 ? CAST[who].color : c ? FX.GOLD : '#a7a0bd'), z = Math.max(1, Math.round(noteZoom() * 0.8 * V.d)) / V.d, x = mid(n.lane), y = yAt(n.at, now); g.globalAlpha = 0.9; g.drawImage(p, x - p.width * z / 2, y - p.height * z, p.width * z, p.height * z);
   if (n.filled) { const q = pawPic(); g.globalAlpha = 1; g.drawImage(q, x + p.width * z * 0.25, y - p.height * z * 1.25, q.width * z, q.height * z); } g.globalAlpha = 1;
 }
@@ -140,10 +142,10 @@ function drawWait() {
 /* what the rules say about guests and ducks. true: it was one of these */
 function stageEvent(e, now) {
   if (e.type === 'level') {
-    const i = e.level - 1; R.on[i] = true; R.joined[i] = now; R.done = { call: e.call, at: now };
+    const k = e.level - 1, i = castAt(k), full = e.level === 4; R.on[i] = true; R.joined[i] = now; R.done = { call: e.call, at: now };
     if (chart.clip) Sound.opened(e.level);
     R.most = e.level; R.fullAt = e.level === 4 ? Math.ceil(chart.beat(now)) : null;
-    tell(CAST[i].join, i, 5); Sound.asBand(() => { bandJoin(e.level, chart, now, Sound.now() + 0.02); Sound.sample('crowd', ['clapfew', 'clapfew', 'clapmany', 'cheer1'][i], Sound.now() + 0.05, [0.14, 0.17, 0.17, 0.2][i]); });
+    tell(full ? CAST[i].last : CAST[i].join, i, full ? 4 : 3); Sound.asBand(() => { bandJoin(i, full, chart, now, Sound.now() + 0.02); Sound.sample('crowd', ['clapfew', 'clapfew', 'clapmany', 'cheer1'][k], Sound.now() + 0.05, [0.14, 0.17, 0.17, 0.2][k]); });
     for (let l = 0; l < 4; l++) { show('party', l, now); if (l < 3) jump(l, now, 1.1, true); }
     return true;
   }

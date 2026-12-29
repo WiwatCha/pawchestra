@@ -13,10 +13,10 @@ function createTrip(beatUs) {
   return {
     state: s, rate, reach,
     right() { s.right++; s.row = 0; s.back = Math.max(0, s.back - TRIP.REGAIN); },
-    /* a note missed and the late or early tap that was meant for it are one slip. Returns what happens, or '' */
+    /* a note missed and the tap that was meant for it are one slip: late or early in its own lane, or at its time in another lane. Returns what happens, or '' */
     slip(kind, lane, us) {
       const l = s.last;
-      if (l && l.lane === lane && l.kind !== kind && Math.abs(us - l.us) <= beatUs) { s.last = null; return ''; }
+      if (l && l.kind !== kind && kind !== 'woken' && l.kind !== 'woken' && Math.abs(us - l.us) <= (l.lane === lane ? beatUs : 210000)) { s.last = null; return ''; }
       s.last = { kind, lane, us }; s.slips++;
       const what = ++s.row % 2 === 0 ? 'ufo' : s.turn++ % 2 ? 'peel' : 'hole';
       s.back = Math.min(TRIP.MOST, s.back + TRIP.BACK[what]);

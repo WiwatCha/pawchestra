@@ -9,7 +9,7 @@ Keys `D` `F` `J` `K`, or touch. `Esc` pauses, `Space` starts.
 - The dog fetches: tap spot on and it plays the next note for you.
 - The cat naps: when its notes turn grey, do not tap the middle lanes.
 - The pig chews slowly: tap and hold.
-- Call and answer: while the cat naps, a guest musician plays the next phrase: a frog (drums), a duck (flute), an owl (violin), then a bear (tuba). The golden bars after it are the answer. Every right tap lights a lamp; with all lamps lit the guest joins the orchestra to the end, plays along, and makes every note worth one time more. If not, it leaves and asks again at the next nap. When all four are in, the whole band asks.
+- Call and answer: while the cat naps, a guest musician plays the melody: a frog (drums), a duck (flute), an owl (violin) or a bear (tuba). Who comes first depends on the place. The golden bars after it are the answer, most of them in the rhythm that was just heard. Every right tap lights a lamp; with all lamps lit the guest joins the orchestra to the end, plays along, and makes every note worth one time more. If not, it leaves and asks again at the next nap. When all four are in, the whole band asks and wants every note.
 - A tap that no note was waiting for costs 50 points and one lamp, so tapping everything does not pay.
 - New players learn while playing: the first note of the dog, the cat and the pig waits on the line until it is tapped.
 - Guests with tricks: ducks cross the road (drum on the middle lanes), a frog rides a fish to the lily pad in the other lane, an owl puts out the light half way.

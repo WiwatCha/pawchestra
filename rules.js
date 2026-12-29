@@ -15,13 +15,13 @@ const RULES = {
      Every right tap of the answer lights a lamp, and so does a note the dog fetches from the sleeping cat. A wrong tap puts one out.
      All lamps lit: the guest stays to the end, and makes every note worth one time more. If not, it comes back at the next call */
   GUESTS: 4,
-  LAMPS: { share: [0.65, 0.7, 0.8], least: 2, most: 10 },   // by difficulty: this share of the answer's notes
-  ENCORE: 500,               // the whole band has asked, and got its answer
+  LAMPS: { share: [0.65, 0.7, 0.8], least: 2, early: 1 },   // by difficulty: this share of the answer's notes. early: this many can be lit before it begins
+  ENCORE: 1000,              // all four are in: now the whole band asks, and wants every note
   WRONG: 50,                 // a tap that no note was waiting for costs this much
   CHEER: 100, CHEER_EVERY: 10,   // so many right taps in a row
   FREE: 300000,              // taps this long before the first note or after the last one are nobody's business
   /* a family of ducks: tap either middle lane again and again until all are across */
-  ROLL_EARLY: 140000, DUCK_POINTS: 30, FLOCK_POINTS: 200
+  ROLL_EARLY: 140000, ROLL_LATE: 400000, DUCK_POINTS: 30, FLOCK_POINTS: 200
 };
 const DOG = 0, CAT = 1, PIG = 2;
 const animalOf = lane => lane === 0 ? DOG : lane === 3 ? PIG : CAT;
@@ -37,7 +37,7 @@ function createRound(chart) {
   }));
   const share = RULES.LAMPS.share[chart.diff == null ? 1 : chart.diff];
   const calls = (chart.calls || []).map(c => { const mine = played.filter(n => n.at >= c.from - 1000 && n.at < c.to - 1000); if (mine.length > RULES.LAMPS.least) for (const n of mine) n.asked = c.bar;
-    return { ...c, nap: naps.find(n => n.bar === c.bar), notes: mine, need: Math.max(RULES.LAMPS.least, Math.min(RULES.LAMPS.most, Math.ceil(mine.length * share))), lit: 0, who: -1, state: 'ahead' }; }).filter(c => c.nap && c.notes.length > RULES.LAMPS.least);
+    return { ...c, nap: naps.find(n => n.bar === c.bar), notes: mine, need: Math.max(RULES.LAMPS.least, Math.ceil(mine.length * share)), lit: 0, who: -1, state: 'ahead' }; }).filter(c => c.nap && c.notes.length > RULES.LAMPS.least);
   const rolls = (chart.rolls || []).map(x => ({ ...x, count: 0, state: 'ahead' }));
   const s = { score: 0, combo: 0, best: 0, notes, naps, calls, rolls, fetches: [], events: [], offsets: [], level: 0 };
   const say = (type, more) => s.events.push({ type, ...more });
@@ -60,9 +60,9 @@ function createRound(chart) {
   function add(n, points) { n.points += points; s.score += points; }
   const lose = points => { s.score = Math.max(0, s.score - points); };
   const asking = () => calls.find(c => c.state === 'calling' || c.state === 'answering');
-  /* one lamp more or less. The last lamp is always lit by the answer itself */
+  /* one lamp more or less. The dog can light one while the cat sleeps, the answer has to light the others */
   function light(c, by) {
-    const from = c.lit; c.lit = Math.max(0, Math.min(c.need - (c.state === 'calling' ? 1 : 0), c.lit + by)); if (c.lit === from) return;
+    const from = c.lit; c.lit = Math.max(0, Math.min(c.need, c.lit + by)); if (c.lit === from) return;
     say('lamp', { call: c, by }); if (c.lit < c.need) return;
     c.state = 'joined'; if (c.who < RULES.GUESTS) { s.level++; say('level', { from: s.level - 1, level: s.level, call: c }); } else { const points = RULES.ENCORE * times(1); s.score += points; say('encore', { call: c, points }); }
   }
@@ -96,6 +96,7 @@ function createRound(chart) {
     }
     if (!n) {
       if (us < first - RULES.FREE || us > last + RULES.FREE) return { kind: 'free' };
+      if (animalOf(lane) === CAT && rolls.some(x => us >= x.at + x.len && us < x.at + x.len + RULES.ROLL_LATE)) return { kind: 'free' };   // still drumming for the ducks
       const nap = animalOf(lane) === CAT && naps.find(x => (x.state === 'ahead' || x.state === 'asleep') && us >= x.start - RULES.NAP_EARLY && us < x.end), call = asking();
       if (nap) { nap.state = 'woken'; say('woken', { nap, lane, us }); if (call) light(call, -1); return { kind: 'woken' }; }
       /* one tap too early or too late belongs to the note it was meant for: that note is lost already, nothing more */
@@ -145,7 +146,7 @@ function createRound(chart) {
       if (us >= nap.end) settle(nap);
     }
     for (const c of calls) {
-      if (c.state === 'ahead' && us >= c.nap.start) { c.state = 'calling'; c.who = s.level; say('call', { call: c }); }
+      if (c.state === 'ahead' && us >= c.nap.start) { c.state = 'calling'; c.who = s.level; if (c.who === RULES.GUESTS) c.need = c.notes.length; say('call', { call: c }); }
       if (c.state === 'calling' && us >= c.from) answer(c);
       if (c.state === 'answering' && us > c.from && c.notes.every(n => n.state !== 'open')) { c.state = 'left'; say('left', { call: c }); }
     }
@@ -153,7 +154,7 @@ function createRound(chart) {
       if (n.state === 'open' && us > n.at + windowOf(n)) { n.state = 'missed'; s.combo = 0; say('miss', { note: n }); }
       if (n.state === 'held' && us >= n.at + n.len) finishHold(n, us);
     }
-    for (const f of s.fetches) if (!f.done && us >= f.at) { f.done = true; f.points = RULES.FETCH_POINTS * times(1); s.score += f.points; say('back', { fetch: f }); const c = f.grey && calls.find(c => c.bar === f.grey.bar); if (c && (c.state === 'calling' || c.state === 'answering')) light(c, 1); }
+    for (const f of s.fetches) if (!f.done && us >= f.at) { f.done = true; f.points = RULES.FETCH_POINTS * times(1); s.score += f.points; say('back', { fetch: f }); const c = f.grey && calls.find(c => c.bar === f.grey.bar); if (c && (c.state === 'calling' || c.state === 'answering') && c.lit < RULES.LAMPS.early) light(c, 1); }
     for (const x of rolls) if (x.state !== 'over' && us >= x.at + x.len) { const got = Math.min(x.count, x.need); x.full = got >= x.need; x.state = 'over'; say('crossed', { roll: x, got }); }
   }
 

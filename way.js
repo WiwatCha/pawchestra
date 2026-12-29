@@ -33,7 +33,7 @@ const paceAt = us => clamp01(us / lastNote);
 function wayStep(now) {
   const dt = WAY.last == null ? 0 : Math.max(0, Math.min(100000, now - WAY.last)) / 1e6; WAY.last = now;
   const gag = WAY.gag, k = gag ? (now - gag.at) / 1000 / GAG_MS[gag.what] : 1; if (gag && k >= 1) WAY.gag = null;
-  const goal = R.trip.at(paceAt(now)), d = goal - WAY.x;
+  const goal = now > lastNote + 200000 && R.trip.home() ? 1 : R.trip.at(paceAt(now)), d = goal - WAY.x;
   if (calm.matches) WAY.x = goal;
   else if (gag && k < 1) { if (gag.what === 'ufo') WAY.x = gag.x + Math.min(0, Math.max(0, Math.min(goal, gag.x - 0.1)) - gag.x) * smooth((k - 0.25) / 0.5); }
   else WAY.x += Math.max(-0.09 * dt, Math.min((now > lastNote ? 0.4 : 0.12) * dt, d * (1 - Math.exp(-dt / 0.24))));   // back slowly enough to be seen

@@ -1,13 +1,13 @@
 /* The orchestra: what the band plays under the player, and who plays it.
    The three friends always have a soft piano, chords and a shaker. Every guest musician who got its answer (rules.js: calls)
    adds one part of the arrangement: 1 the frog's drums and marimba · 2 the ducks' flutes · 3 the owl's strings · 4 the bear's tuba, bells and choir.
-   No player state is kept here: bandParts() is a list of moments, each with the level it needs. */
+   No player state is kept here: bandParts() is a list of moments, each with the guest it needs: 0 nobody, 1 to 4 as above. */
 'use strict';
 const CAST = [
-  { id: 'frog', name: 'กบ', color: '#a9ec84', join: 'กบเข้าวงแล้ว!' },
-  { id: 'duck', name: 'เป็ด', color: '#ffe27a', join: 'เป็ดเข้าวงแล้ว!' },
-  { id: 'owl', name: 'นกฮูก', color: '#d9b8ff', join: 'นกฮูกเข้าวงแล้ว!' },
-  { id: 'bear', name: 'หมี', color: '#ffb98a', join: 'หมีมาแล้ว ครบวง!' }
+  { id: 'frog', name: 'กบ', color: '#a9ec84', join: 'กบเข้าวงแล้ว!', last: 'กบมาแล้ว ครบวง!' },
+  { id: 'duck', name: 'เป็ด', color: '#ffe27a', join: 'เป็ดเข้าวงแล้ว!', last: 'เป็ดมาแล้ว ครบวง!' },
+  { id: 'owl', name: 'นกฮูก', color: '#d9b8ff', join: 'นกฮูกเข้าวงแล้ว!', last: 'นกฮูกมาแล้ว ครบวง!' },
+  { id: 'bear', name: 'หมี', color: '#ffb98a', join: 'หมีเข้าวงแล้ว!', last: 'หมีมาแล้ว ครบวง!' }
 ];
 /* drums, sixteen steps to a bar of four (twelve to a bar of three): x loud, o soft */
 const GROOVES = {
@@ -99,10 +99,10 @@ function bandParts(chart, look, { count = 0, lead = 0, tune = 0, who = bar => Ma
   return list.sort((a, b) => a.us - b.us);
 }
 /* a guest walks on: a quick run up the chord in its own voice, so the ear hears who it is */
-function bandJoin(level, chart, now, t) {
-  const h = chart.chords.filter(x => x.at <= now).pop() || chart.chords[0], voice = ['', '', 'flute', 'pizz', 'brass'][level], third = h.kind === 'm' ? 3 : h.kind === '5' ? 7 : 4;
-  if (level === 1) return ['tomh', 'tomh', 'toml', 'toml', 'snare'].forEach((n, i) => Sound.hit(n, t + i * 0.055, 0.34));
+function bandJoin(who, full, chart, now, t) {
+  const h = chart.chords.filter(x => x.at <= now).pop() || chart.chords[0], voice = ['', '', 'flute', 'pizz', 'brass'][who + 1], third = h.kind === 'm' ? 3 : h.kind === '5' ? 7 : 4;
+  if (full) { Sound.hit('cym', t + 0.28, 0.4); Sound.sample('fx', 'clean', t, 0.4); }
+  if (who === 0) return ['tomh', 'tomh', 'toml', 'toml', 'snare'].forEach((n, i) => Sound.hit(n, t + i * 0.055, 0.34));
   [0, third, 7, 12, 12 + third].forEach((iv, i) => Sound.note(voice, 60 + h.root % 12 + iv, t + i * 0.055, 0.3, 0.3));
-  if (level === 4) { Sound.hit('cym', t + 0.28, 0.4); Sound.sample('fx', 'clean', t, 0.4); }
 }
 if (typeof module !== 'undefined') module.exports = { CAST, GROOVES, COLOURS, bandParts };

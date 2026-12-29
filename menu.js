@@ -66,7 +66,7 @@ function begin() {
 }
 const TEACH = {
   line: ['แตะตอนโน้ตถึงเส้น', 'ช่องไหนก็แตะช่องนั้น'], dog: ['หมาคาบกลับมา', 'แตะตรงมาก หมาคาบคะแนนฟรีมาให้'], cat: ['แมวหลับ', 'เห็นผ้าห่มสีม่วง พักช่องกลางก่อน'], pig: ['หมูเคี้ยวช้า', 'แตะแล้วกดค้างไว้จนเคี้ยวหมด'],
-  band: ['ถาม แล้วตอบ', 'แขกเล่นให้ฟัง พอแถบทองมา ตอบให้ไฟครบ แขกจะเข้าวง'], duck: ['เป็ดข้ามถนน', 'เห็นทางม้าลาย รัวช่องกลางให้ครบฝูง'], frog: ['กบขี่ปลา', 'โน้ตย้ายไปลงช่องที่มีใบบัว'], owl: ['นกฮูกดับไฟ', 'โน้ตหายไปกลางทาง แตะตามจังหวะที่จำได้']
+  band: ['ถาม แล้วตอบ', 'แขกเล่นให้ฟัง พอแถบทองมา แตะให้ไฟติดครบ แขกจะเข้าวง'], duck: ['เป็ดข้ามถนน', 'เห็นทางม้าลาย รัวช่องกลางให้ครบฝูง'], frog: ['กบขี่ปลา', 'โน้ตย้ายไปลงช่องที่มีใบบัว'], owl: ['นกฮูกดับไฟ', 'โน้ตหายไปกลางทาง แตะตามจังหวะที่จำได้']
 };
 let playNext = false;
 function openHow(list, then) {
@@ -172,7 +172,7 @@ function finish() {
   if (today) { if (v.home && daily.last !== today.day) { const y = new Date(); y.setDate(y.getDate() - 1); daily = { got: daily.got + 1, last: today.day, streak: daily.last === dailyOf(y).day ? daily.streak + 1 : 1 }; store.set('daily', daily); } }
   else { bests[key] = { score: Math.max(x.score, old ? old.score : 0), stars: Math.max(v.stars, old ? old.stars : 0), crown: v.crown || !!(old && old.crown) }; store.set('bests', bests); }
   page('end'); endedAt = performance.now();
-  const title = v.crown ? 'ไม่พลาดเลย!' : v.stars === 3 ? 'สุดยอดวงดนตรี!' : v.home ? 'ถึงบ้านแล้ว!' : R.trip.reach() > 0.7 ? 'อีกนิดเดียว!' : 'ลองอีกทีนะ';
+  const title = v.crown ? 'ไม่พลาดเลย!' : v.stars === 3 ? 'สุดยอดวงดนตรี!' : v.home ? 'ถึงบ้านแล้ว!' : x.level === RULES.GUESTS ? 'ครบวงแล้ว!' : R.trip.reach() > 0.7 ? 'อีกนิดเดียว!' : 'ลองอีกทีนะ';
   $('endTitle').textContent = title; $('endSong').textContent = `${song.name} · ${today ? 'เพลงประจำวัน' : DIFFS[diff].name}`; $('endStars').textContent = `ได้ ${v.stars} ดาวจาก 3`;
   $('endBest').textContent = today ? (daily.last === today.day ? `ดาวประจำวันแล้ว${daily.streak > 1 ? ` · ${daily.streak} วันติด` : ''}` : '') : !old ? 'คะแนนแรกของเพลงนี้' : record ? 'สถิติใหม่!' : 'สถิติ ' + old.score.toLocaleString('en'); $('endBest').classList.toggle('new', !today && record && !!old);
   $('nPerfect').textContent = x.perfect; $('nGood').textContent = x.great + x.fair; $('nMiss').textContent = x.notes - x.hit + v.wrong; $('nCombo').textContent = x.best; $('nFull').textContent = `${x.level}/${RULES.GUESTS}`;
@@ -185,7 +185,7 @@ function finish() {
 /* one thing to try next, never a list */
 function tipFor(x) {
   if (!R.trip.home()) return `แตะโดน ${TRIP.PASS * 100}% ขึ้นไป แล้ววงจะเดินถึงบ้าน รอบนี้ ${Math.floor(R.trip.rate() * 100)}%${diff && !today ? ` ลองระดับ${DIFFS[diff - 1].name}ก่อนก็ได้` : ''}`;
-  if (x.level < RULES.GUESTS) return `รอบหน้า: พอแถบทองมา แตะให้โดนจนไฟครบ ${CAST[x.level].name}ยังรอเข้าวงอยู่`;
+  if (x.level < RULES.GUESTS) return `รอบหน้า: พอแถบทองมา แตะให้โดนจนไฟครบ ${CAST[castAt(x.level)].name}ยังรอเข้าวงอยู่`;
   if (x.flocks < x.rolls) return 'รอบหน้า: ตอนเป็ดข้ามถนน ใช้สองนิ้วสลับกันรัวช่องกลาง';
   if (x.slept < x.naps) return 'รอบหน้า: พอเห็นผ้าห่มสีม่วง ปล่อยมือจากช่องกลางสองช่อง';
   if (x.dreams < x.naps) return 'ลองดู: ตอนแมวหลับ แตะช่องหมาให้ตรงมากทุกตัว หมาจะคาบโน้ตมาให้ ไฟติดล่วงหน้า';
@@ -203,7 +203,7 @@ function showSync(x) {
 function poster() {
   const w = 400, h = 210, k = 3, c = document.createElement('canvas'), p = c.getContext('2d'), x = R.result, put = (im, a, b, z = 1) => p.drawImage(im, a, b, im.width * z, im.height * z); c.width = w * k; c.height = h * k; p.imageSmoothingEnabled = false; p.scale(k, k);
   p.drawImage(paintPlace(song.look, w, h, 'lit'), 0, 0); const l = p.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#12081ccc'); l.addColorStop(0.5, '#12081c55'); l.addColorStop(0.75, '#12081c00'); p.fillStyle = l; p.fillRect(0, 0, w, h);
-  [[0, 118], [1, 282], [2, 60], [3, 340]].forEach(([i, a]) => { if (i >= x.most) { p.globalAlpha = 0.55; put(shadowPic(CAST[i].id), a - 24, 143); p.globalAlpha = 1; } else put(guestPic(CAST[i].id, 1), a - 24, 143); });
+  [[0, 118], [1, 282], [2, 60], [3, 340]].forEach(([i, a]) => { if (!R.on[i]) { p.globalAlpha = 0.55; put(shadowPic(CAST[i].id), a - 24, 143); p.globalAlpha = 1; } else put(guestPic(CAST[i].id, 1), a - 24, 143); });
   [0, 1, 2].forEach(i => drawPet(p, i * 2, 0, 200 + (i - 1) * 48 - 30, 146, 1.25));
   const cols = ['#fffdf2', '#ffe9a0', '#ffd23f', '#ff9d2e'], white = ['#ffffff', '#ffffff', '#ffe9f0', '#ffc9da'], line = (t, px, y, c) => { const im = pixText(t, px, 380, c); put(im, Math.round(200 - im.width / 2), y); };
   line($('endTitle').textContent, 24, -6, white); line(x.score.toLocaleString('en'), 34, 48, cols); [0, 1, 2].forEach(i => put(bigStar(i < x.stars ? 1 : 0), 166 + i * 24, 35)); line(song.name, 15, 100, white);
