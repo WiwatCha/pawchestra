@@ -33,7 +33,7 @@ const RUNS = ALL.filter(([, how], i) => parts ? i % parts === part - 1 : WHICH.s
     const tag = `${size}-${how.song}`, shot = name => OUT && page.screenshot({ path: `${OUT}/${tag}-${name}.jpg`, type: 'jpeg', quality: 80 });
     try {
       await page.addInitScript(([d, fresh]) => { if (!localStorage.length) { localStorage.setItem('pawchestra-2-cfg', '{"all":true}'); localStorage.setItem('pawchestra-2-diff', String(d)); if (!fresh) localStorage.setItem('pawchestra-2-taught', '["dog","cat","pig","fetch"]'); } }, [diff, !!how.fresh]);
-      await page.goto(url); await page.waitForFunction(() => document.querySelector('.song:not(:disabled)')); await page.evaluate(id => PAW.goWorld(SONGS.find(s => s.id === id).world), how.song); await page.waitForSelector(`[data-song="${how.song}"]:not(:disabled)`);
+      await page.goto(url + '#songs'); await page.waitForFunction(() => document.querySelector('.song:not(:disabled)')); await page.evaluate(id => PAW.goWorld(SONGS.find(s => s.id === id).world), how.song); await page.waitForSelector(`[data-song="${how.song}"]:not(:disabled)`);
       /* the first song of a place is chosen already: choosing it once more would start it */
       const pick = `[data-song="${how.song}"]`; if (!await page.evaluate(id => PAW.song.id === id, how.song)) await (touch ? page.tap(pick) : page.click(pick));
       await page.evaluate(() => Sound.unlock()); await page.waitForFunction(id => PAW.song.id === id, how.song); await page.waitForTimeout(500); await shot('menu'); if (touch) await page.tap('#go'); else await page.keyboard.press('Space');

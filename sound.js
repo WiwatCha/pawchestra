@@ -77,7 +77,7 @@ const Sound = {
     return Math.abs(exact - plain) < 400 ? exact : plain;
   },
   sample(kit, name, t, amp, { semi = 0, dur = 0, attack = 0, release = 0.09 } = {}) {
-    const k = this.kits[kit], v = KITS[kit][name]; if (!k || !v || !this.bus) return null;
+    const k = this.kits[kit], v = KITS[kit][name]; if (!k || !v || !(this.into || this.bus)) return null;
     const c = this.ctx, src = c.createBufferSource(), g = c.createGain(), rate = 2 ** (semi / 12), from = v[0] + k.shift;
     t = Math.max(t, c.currentTime);
     src.buffer = k.buf; src.playbackRate.value = rate; src.connect(g).connect(this.into || this.bus);
@@ -94,7 +94,7 @@ const Sound = {
     return this.sample(kit, near[0], t, amp, { semi: midi - near[1][2], dur, attack: SLOW[part] || 0, release: SLOW[part] ? 0.3 : 0.12 });
   },
   synth(midi, t, dur, amp) {
-    if (!this.bus) return null;
+    if (!(this.into || this.bus)) return null;
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(); t = Math.max(t, c.currentTime);
     o.type = 'triangle'; o.frequency.value = 440 * 2 ** ((midi - 69) / 12); g.gain.setValueAtTime(amp, t);
     o.connect(g).connect(this.into || this.bus); o.start(t);

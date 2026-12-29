@@ -148,3 +148,41 @@ kbd{display:inline-block;min-width:30px;padding:1px 8px;border-radius:8px;backgr
 @media(max-width:400px){#lesson .turn .big{padding:4px 18px}#lesson .turn .plain{padding:8px 14px}}
 /* the way home stays in sight on the last page */
 @media(min-height:760px){#end{bottom:var(--road)}}
+/* the first page: buttons on the edge of the stage */
+#title{display:block;padding:0;background:none;overflow:hidden;pointer-events:none}#title button{pointer-events:auto}
+.start{position:absolute;left:0;right:0;bottom:0;height:var(--ledge,190px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:44px 20px calc(10px + env(safe-area-inset-bottom))}
+.start .big{width:min(300px,100%);padding:6px 24px}.start .quiet{min-height:46px;background:#1c0f2acc;font-size:18px}
+.top h1 button{padding:0;border:0;background:none;font:inherit;color:inherit;text-shadow:inherit}
+@media(orientation:landscape){.start{flex-direction:row;gap:16px}.start .big{width:auto;min-width:240px}.start .quiet{min-width:150px;min-height:64px;font-size:20px}}
+@media(max-height:520px){.start{padding-top:30px;padding-bottom:4px}.start .big{min-height:46px;min-width:200px;padding:2px 20px}.start .quiet{min-width:120px;font-size:17px}}
+/* the story: a scene above, the words below */
+#tale{display:block;padding:0;background:none;overflow:hidden;pointer-events:none}#tale button{pointer-events:auto}
+#taleBox{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#2a1740,#190c28);box-shadow:0 -4px 0 #ffcf8a,0 -8px 0 #a8683c,0 -10px 0 #2a1420}
+#taleSay{margin:0;font-size:21px;font-weight:700;line-height:1.4;min-height:2.8em;display:grid;place-items:center;max-width:32em}
+#taleJoke{margin:0;font-size:18px;line-height:1.4;min-height:2.8em;color:#ffe08a;display:grid;place-items:center;max-width:36em}
+#tale .turn{justify-content:space-between}#taleDots{flex:1;display:flex;justify-content:center;gap:8px}#taleDots i{width:9px;height:9px;background:#ffffff40}#taleDots .on{background:#ffd76a;box-shadow:0 0 0 2px #ffd76a}
+#tale .turn .big{background:linear-gradient(#ffca7d,#ff9a42);color:#2a1206;box-shadow:0 4px 0 #a8501b;min-width:104px}#tale .turn .plain{min-width:80px}
+#taleSkip{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));background:#1c0f2ab8}
+.ch{opacity:0;animation:ch .12s forwards}.full #taleSay .ch{animation-duration:0s;animation-delay:0s!important}.full #taleJoke .ch{animation-delay:0s!important}
+@keyframes ch{to{opacity:1}}
+@media(orientation:landscape){#taleSay,#taleJoke{min-height:1.5em}#taleSay{font-size:clamp(20px,2.2vw,34px)}#taleJoke{font-size:clamp(17px,1.8vw,27px)}}
+@media(max-height:520px){#taleBox{padding:8px 14px 8px;gap:1px}#taleSay{font-size:17px}#taleJoke{font-size:15px}#tale .turn .big{min-height:40px}#tale .turn .plain{min-height:40px;padding:4px 12px}}
+@media(prefers-reduced-motion:reduce){.ch{animation:none;opacity:1}}
+/* large screens: larger words and buttons on the first page and in the story */
+@media(min-width:700px) and (min-height:900px){.start .big{width:min(440px,100%);min-height:80px;font-size:34px}.start .quiet{min-height:60px;font-size:24px}#taleSay{font-size:32px}#taleJoke{font-size:26px}#taleBox{gap:12px;padding-top:24px}#tale .turn{width:min(100%,680px)}#tale .turn .big{min-height:60px;font-size:26px;min-width:140px}#tale .turn .plain{min-height:56px;font-size:20px;min-width:104px}#taleSkip{min-height:52px;font-size:20px}}
+@media(min-width:1200px) and (min-height:900px){.start .big{width:auto;min-width:340px}.start .quiet{min-width:220px;min-height:80px}}
+/* two smaller buttons in a row under the big one */
+.pair{display:flex;gap:12px;width:min(300px,100%)}.pair .big{flex:1;width:auto;min-width:0;padding:6px 8px;white-space:nowrap}
+@media(orientation:landscape){.pair{width:auto}.start .pair .big{min-width:150px;padding:6px 18px}}
+@media(min-width:700px) and (min-height:900px) and (orientation:portrait){.pair{width:min(440px,100%)}}
+@media(max-height:520px){.start .pair .big{min-width:120px;padding:2px 14px}}
+#music{display:none;position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;border:0;border-radius:14px;background:#1c0f2ab8;color:#ffd76a;font-size:34px;font-weight:700;line-height:1;z-index:2}
+[data-page=title] #music,[data-page=tale] #music{display:block}#music.off{color:#ffffff70}#music.off span{position:relative}#music.off span::after{content:"";position:absolute;left:-7px;right:-7px;top:52%;height:3px;background:#ff8474;transform:rotate(-40deg)}
+/* saved games */
+#saves{background:linear-gradient(#1c0f2ad9,#1c0f2af2);gap:12px}#saveSay{min-height:3em;display:grid;place-items:center;max-width:32em}#saveSay.bad{color:#ffb0a0}
+#slots{display:grid;gap:8px;width:min(620px,100%)}.slot{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:16px;background:#ffffff14;text-align:left;min-height:68px}.slot:first-child{background:linear-gradient(90deg,#ffb45447,#ff93ad3d);box-shadow:inset 0 0 0 2px #ffcf8a}.slot.empty{background:#ffffff0a;box-shadow:inset 0 0 0 2px #ffffff1c}
+.trio{position:static;flex:none;width:108px;height:50px;image-rendering:pixelated}.what{flex:1;line-height:1.3}.what b{display:block;font-size:18px}.what span{color:#ffe08a}.what small{display:block;color:var(--mut);font-size:13px}.do{display:flex;gap:6px;flex:none}.do button{padding:6px 14px;white-space:nowrap}.do button:disabled,.code button:disabled{opacity:.45;cursor:default}.do .load{background:#ffb4543d;box-shadow:inset 0 0 0 2px #ffcf8a}[data-sure]{background:#e4565a!important;color:#fff}
+.code{width:min(620px,100%);text-align:left;font-size:15px;color:var(--mut)}.code textarea{display:block;width:100%;margin:4px 0 8px;padding:8px 12px;border:0;border-radius:12px;background:#0d051899;color:var(--ink);font:16px/1.4 ui-monospace,monospace;resize:none;-webkit-user-select:text;user-select:text}.code .plain{flex:1;color:var(--ink)}
+@media(max-width:620px){.slot{flex-wrap:wrap;gap:4px 10px}.trio{width:87px;height:40px}.do{width:100%}.do button{flex:1;min-height:44px;padding:4px}.what b{font-size:16px}#saves{gap:8px}.what small{display:inline-block;white-space:nowrap;margin-left:6px}.what b,.what span{display:inline;margin-right:6px}}
+@media(max-height:520px){#slots{grid-template-columns:1fr 1fr;width:100%}.slot{padding:4px 10px;gap:8px;min-height:58px}.trio{display:none}.what b{font-size:15px}.what span{font-size:13px}.what small{font-size:11px}.do button{padding:4px 8px;font-size:14px}#saveSay{min-height:1.5em}.code{width:100%}#saves h2{display:none}.code textarea{height:40px}#saves{gap:5px}#savesBack{min-height:40px;padding:2px 30px}}
+@media(min-width:1200px) and (min-height:950px){#saves>*{zoom:1.25}}
