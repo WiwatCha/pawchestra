@@ -1,0 +1,11 @@
+A painted game backdrop: the inside of a grand old opera house, seen from the hall towards the stage: on the far left and far right heavy crimson curtains in big soft folds, tied with golden ropes; between them three balconies of golden boxes on each side that curve towards the middle, carved with paw prints, bones and fishes in plain relief; in the middle, further back, a painted stage set of blue night hills and a big paper moon made of planks. Only here: a huge round chandelier of brass rings at the top centre; a pipe organ with golden pipes at the left of the stage; an empty conductor's stand. A wooden stage floor. Colours: crimson, wine, old gold, dark walnut, night blue in the middle.
+
+Manner: clean flat art like cut paper, no outlines at all. Every material has at most three flat tones (light, base, shadow) with crisp edges between them; no gradients, no texture, no grain, no blur, no glow haze. Shadows lean to cool violet, lit sides are warm. Shapes are big, round and a little stubby, friendly like a toy. The smallest detail is about 7 pixels wide in this picture. Things further away are paler, bluer and simpler; the nearest row has the strongest tones.
+
+Frame: wide landscape picture 1536x1024, straight side view at eye level, like the painted backdrop of a small theatre. The place fills the whole width with interesting things from the far left to the far right, none of them only in the middle, and nothing important touches the left or right edge. The room fills the whole picture up to the top edge. The lowest 11 percent is a plain level strip of ground, empty.
+
+The whole picture is painted; there is no empty background.
+
+Hour: early night, and every lamp is burning. All lamps, windows and glowing things are painted as small solid shapes in only these light tones: candle yellow #FFF0B0, gold light #FFD070. Those tones appear nowhere else in the picture. Around a lamp the material nearest to it is one flat tone lighter; no halo.
+
+No people, no animals, no letters, no writing, no frame, no user interface.

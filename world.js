@@ -1,5 +1,6 @@
-/* The six places of the tour, painted once in big pixels, by day's end and with every light on. The better the band plays, the more
-   of the lit picture shows, and the lanterns on the string light up one after another. What moves is drawn for every frame. */
+/* The six places of the tour. The land with its houses, trees and lamps is a painting in real pixels (assets/place-*.png, made by art/cut.py from
+   the raw paintings), once with every lamp on and once at dusk. The sky behind it, the moon, the lantern string and all that moves is drawn here.
+   The better the band plays, the more lamps of the town come on, one after another, and all of them breathe with the beat. */
 'use strict';
 const PLACE = {
   lantern: { sky: ['#1b1546', '#4b2460', '#a9465e', '#f2935c'], hills: ['#6b2c5a', '#4b1f4c', '#2c1238'], moon: '#ffdca0', lamp: '#ffb454', drift: ['#ffd98a', 1, -1], lane: '#190c28' },
@@ -10,68 +11,95 @@ const PLACE = {
   hall: { sky: ['#2a0c18', '#4a1424', '#6b1e2c', '#8f2f34'], hills: ['#5a1826', '#42101e', '#2a0914'], moon: '', lamp: '#ffd98a', drift: ['#ffe9b0', 1, -1], lane: '#16080f' }
 };
 const DREAM = { sky: ['#17104e', '#3a2690', '#7a4ac0', '#d98ad0'], hills: ['#5b3a9c', '#40277f', '#28195c'], moon: '#f6ecff' };
-const SC = { key: '', px: 3, w: 0, h: 0, pics: null };
+const SC = { key: '', px: 3, w: 0, h: 0, pics: null, sky: null, town: null, shine: null, seen: [], step: -1, n: 0, fresh: [] };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const hexOf = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), mixHex = (a, b, u) => { const A = hexOf(a), B = hexOf(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * u).toString(16).padStart(2, '0')).join(''); };
 
-/* ---------- things that stand in a place. r(color, x, y, w, h); x, y: where it touches the ground ---------- */
-const THING = {
-  pine(r, x, y, k, lit) { const n = 4 + Math.floor(k * 4), c = k > 0.5 ? '#1c5f63' : '#23746f', d = shade(c, 0.72); r('#4b3428', x - 1, y - 5, 3, 5); for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) { const w = 1 + 2 * j + 2 * (n - 1 - i), yy = y - 5 - (n - i) * 4 + j; r(j < 2 ? '#dff2f8' : c, x - (w >> 1), yy, w); r(j < 2 ? '#a9cfe0' : d, x + 1, yy, (w >> 1)); } if (lit && k > 0.35) for (let i = 0; i < n; i++) r(['#ffd76a', '#ff8a8a', '#8fe0ff'][i % 3], x - n + i + ((i * 5) % n), y - 7 - i * 4, 1, 1); },
-  cherry(r, x, y, k) { const s = 0.8 + k * 0.6, h = Math.round(16 * s); r('#4a2b38', x - 1, y - h, 3, h); r('#6b4350', x - 1, y - h, 1, h); r('#4a2b38', x - 6, y - h - 2, 6, 2); r('#4a2b38', x + 1, y - h + 2, 7, 2); for (const [dx, dy, q] of [[0, -h - 7, 11], [-9, -h - 2, 8], [9, -h - 1, 8], [-4, -h - 12, 7], [6, -h - 10, 7]]) { const a = Math.round(q * s); for (let j = -a; j <= a * 0.7; j++) { const w = Math.round(Math.sqrt(1 - (j / a) ** 2) * a * 1.15) * 2; r(j < -a * 0.35 ? '#ffd3e0' : j < a * 0.25 ? '#f3a2bf' : '#c96f98', x + dx * s - w / 2, y + dy + j, w); } } for (let i = 0; i < 12; i++) r(i % 2 ? '#fff0f4' : '#e588ac', x + (roll(i + k * 90) - 0.5) * 30 * s, y - h - roll(i * 3 + k * 50) * 18 * s + 4, 2, 1); },
-  house(r, x, y, k, lit) { const w = 20 + Math.floor(k * 10), h = 12 + Math.floor(k * 5), roof = ['#8a3a4a', '#3f4a86', '#7a4a2e'][Math.floor(k * 2.99)]; r('#2a1428', x, y - h, w, h); r('#e8cfa6', x + 1, y - h, w - 2, h); r('#b99a78', x + w - 5, y - h, 4, h); for (let j = 0; j < 8; j++) { r(shade(roof, 0.6), x - 4 + j - 1, y - h - j - 1, w + 8 - 2 * j + 2); r(j % 3 ? roof : mixHex(roof, '#ffffff', 0.18), x - 4 + j, y - h - j - 1, w + 8 - 2 * j); } const on = lit ? '#ffe08a' : '#4a4668'; for (let i = 0; i < Math.floor(w / 9); i++) { r('#5b3a30', x + 3 + i * 9, y - h + 3, 5, 6); r(on, x + 4 + i * 9, y - h + 4, 3, 4); r('#5b3a30', x + 5 + i * 9, y - h + 4, 1, 4); } },
-  cabin(r, x, y, k, lit) { THING.house(r, x, y, k, lit); const w = 20 + Math.floor(k * 10), h = 12 + Math.floor(k * 5); for (let j = 0; j < 4; j++) r('#eef8fc', x + j, y - h - 5 - j, w - 2 * j); r('#eef8fc', x - 4, y - h - 1, w + 8, 1); },
-  mushroom(r, x, y, k, lit) { const s = 4 + Math.floor(k * k * 15), c = (k * 7) % 1 > 0.6 ? ['#3fb8a0', '#8ff5d2'] : (k * 7) % 1 > 0.3 ? ['#5a7fd8', '#a9ccff'] : ['#b060c0', '#f0a8f0'], h = Math.round(s * 1.1); r('#a7c8b8', x - 1, y - h, 3, h); r('#e0f5e4', x - 1, y - h, 1, h); for (let j = 0; j < s * 0.7; j++) { const w = Math.round(Math.sqrt(1 - ((s * 0.7 - j) / (s * 0.75)) ** 2) * s) * 2 + 1; r(lit ? mixHex(c[0], c[1], 0.35) : shade(c[0], 0.6), x - (w >> 1), y - h - Math.floor(s * 0.7) + j, w); } if (lit) for (let i = 0; i < 4; i++) r(c[1], x - s * 0.6 + i * s * 0.36, y - h - 2 - (i % 2) * 2, 2, 1); },
-  trunk(r, x, y, k) { const w = 8 + Math.floor(k * 9), c = '#10262c'; r(c, x, 0, w, y); r('#1b3a3c', x, 0, 2, y); r('#0a1a20', x + w - 3, 0, 3, y); for (let i = 0; i < 6; i++) r('#0a1a20', x + 2 + roll(i + k * 99) * (w - 5), roll(i * 7 + k * 40) * y, 1, 8); for (let j = 0; j < 6; j++) r(c, x - j - 1, y - 6 + j, w + 2 * j + 2, 1); r('#2f6b52', x, y * 0.3 + k * 40, w, 2); for (let i = 0; i < 4; i++) r('#2f6b52', x + i * (w / 4), y * 0.3 + k * 40 + 2, 1, 2 + (i * 7) % 5); },
-  tent(r, x, y, k, lit) { const w = 24 + Math.floor(k * 8), c = [['#e4565a', '#fff1dc'], ['#3a8fd0', '#fff1dc'], ['#f0a52e', '#fff1dc']][Math.floor(k * 2.99)]; r('#4a2438', x + 1, y - 12, w - 2, 12); r(lit ? '#ffcf7a' : '#6a4450', x + 3, y - 10, w - 6, 7); for (let i = 0; i < 4; i++) r(['#e4565a', '#8fd06a', '#f4c542', '#ff9ac0'][i], x + 5 + i * 5, y - 6, 3, 3); r('#8a4a34', x + 1, y - 4, w - 2, 4); for (let i = 0; i < w; i++) { const col = c[Math.floor(i / 4) % 2], top = 6 - Math.round(Math.abs(i - w / 2) / w * 8); r(col, x + i, y - 14 - top, 1, top + 2 + (Math.floor(i / 4) % 2)); } },
-  chedi(r, x, y, k, lit) { const c = lit ? ['#ffd76a', '#fff3b8', '#c98f22'] : ['#a3743c', '#c79a58', '#744c28']; [[30, 4], [26, 4], [22, 3]].reduce((h, [w, t]) => { r(c[2], x - w / 2, y - h - t, w, t); r(c[0], x - w / 2, y - h - t, w * 0.6, t); return h + t; }, 0); for (let j = 0; j < 16; j++) { const w = Math.round(20 * Math.cos(j / 16 * 1.25)); r(c[0], x - w / 2, y - 12 - j, w); r(c[1], x - w / 2 + 2, y - 12 - j, Math.max(1, w * 0.2)); r(c[2], x + w / 2 - w * 0.25, y - 12 - j, w * 0.25); } for (let j = 0; j < 26; j++) { const w = Math.max(1, Math.round((26 - j) / 5) * (j % 3 ? 1 : 1.3)); r(c[j % 3 ? 0 : 2], x - w / 2, y - 28 - j, w); } r('#fff3b8', x, y - 56, 1, 3); },
-  arch(r, x, y, k, lit) { r('#d4574a', x, y - 26, 3, 26); r('#d4574a', x + 26, y - 26, 3, 26); r('#8e2f34', x + 2, y - 26, 1, 26); r('#8e2f34', x + 28, y - 26, 1, 26); r('#d4574a', x - 3, y - 22, 35, 3); r('#3a1c30', x - 6, y - 31, 41, 2); r('#e4675a', x - 5, y - 29, 39, 3); if (lit) r('#ffe08a', x + 13, y - 19, 3, 4); }
-};
-const GROWS = { lantern: [['house', 34], ['house', 44]], aurora: [['pine', 13], ['pine', 19], ['cabin', 64]], sakura: [['cherry', 34], ['arch', 70], ['cherry', 40]], forest: [['mushroom', 34], ['mushroom', 46]], fair: [['tent', 38], ['chedi', 60], ['tent', 42]], hall: [] };
+/* ---------- the paintings ---------- */
+const TOWN = {};
+function town(look) {
+  const T = TOWN[look]; if (T) return T; const N = TOWN[look] = { lit: new Image(), dusk: new Image(), ok: false }; if (typeof PLATES === 'undefined' || !PLATES[look]) return N;
+  Promise.all(['', '-dusk'].map((tag, i) => { const m = i ? N.dusk : N.lit; m.src = `assets/place-${look}${tag}.png`; return m.decode(); })).then(() => { N.ok = true; SC.key = ''; Object.keys(PLACE).forEach(town); }, () => 0);   // the one on the screen comes first, then the others
+  return N;
+}
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+/* where the painting stands in a scene of w x h dots: in the middle, its ground a little below the edge, never narrower than the scene */
+function standsAt(look, w, h) { const P = PLATES[look], z = Math.max(1, Math.ceil(w / P.w)), low = look === 'hall' ? Math.max(0, Math.round((P.h * z - h) * 0.45)) : Math.round(h * 0.05); return { z, x: Math.round((w - P.w * z) / 2), y: h - P.h * z + low }; }
+/* the order in which the lamps come on: here and there, all over the town */
+const lampOrder = look => PLATES[look].order || (PLATES[look].order = PLATES[look].lamps.map((l, i) => [roll(i * 7 + 3), l]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
+const lampsOn = (look, light) => Math.round(PLATES[look].lamps.length * clamp01((light - 0.02) / 0.94));
+/* the town with so much light. shine: a second picture with nothing but the glow round its lamps */
+function paintTown(p, shine, look, w, h, light) {
+  const T = town(look), at = standsAt(look, w, h), P = PLATES[look], put = (m, a) => { p.globalAlpha = a; p.drawImage(m, at.x, at.y, P.w * at.z, P.h * at.z); p.globalAlpha = 1; };
+  p.imageSmoothingEnabled = false; put(T.dusk, 1); if (light > 0) put(T.lit, 0.8 * light);
+  lampOrder(look).forEach(([x, y, a, b, tone], i) => {
+    const on = i < lampsOn(look, light), src = on ? T.lit : T.dusk; p.drawImage(src, x, y, a, b, at.x + x * at.z, at.y + y * at.z, a * at.z, b * at.z); if (!on || !shine) return;
+    const r = Math.min(15, 3 + Math.sqrt(a * b) * 1.5) * at.z; shine.drawImage(glow(P.tones[tone]), at.x + (x + a / 2) * at.z - r, at.y + (y + b / 2) * at.z - r, r * 2, r * 2);
+  });
+}
 
-function paintPlace(look, w, h, kind, moon = 'menu') {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const p = c.getContext('2d'), lit = kind === 'lit', L = kind === 'dream' ? { ...PLACE[look], ...DREAM } : PLACE[look];
+/* ---------- the sky behind it ---------- */
+function paintSky(look, w, h, kind, moon) {
+  const c = canvasOf(w, h), p = c.getContext('2d'), lit = kind === 'lit', L = kind === 'dream' ? { ...PLACE[look], ...DREAM } : PLACE[look];
   const r = (col, x, y, a = 1, b = 1) => { p.fillStyle = col; p.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(a)), Math.max(1, Math.round(b))); };
-  /* the sky: four colours, dots between them */
-  const img = p.createImageData(w, h), sky = L.sky.map(hexOf), end = look === 'hall' ? 1 : 0.86;
+  /* four colours, dots between them */
+  const img = p.createImageData(w, h), sky = L.sky.map(hexOf), end = 0.86;
   for (let y = 0; y < h; y++) { const v = Math.min(2.999, y / h / end * 3), i = Math.floor(v), f = Math.round((v - i) * 6) / 6, fine = (v - i) * 6 % 1; for (let x = 0; x < w; x++) { const up = BAYER[(y & 3) * 4 + (x & 3)] / 16 < fine * 0.9 ? 1 / 12 : -1 / 12, u = Math.max(0, Math.min(1, f + up * 0.9)), o = (y * w + x) * 4; for (let q = 0; q < 3; q++) img.data[o + q] = (sky[i][q] + (sky[i + 1][q] - sky[i][q]) * u) * (lit ? 1.08 : kind === 'dream' ? 1 : 0.8); img.data[o + 3] = 255; } }
-  p.putImageData(img, 0, 0);
-  if (look === 'hall' && kind !== 'dream') { paintHall(r, w, h, lit); return c; }
+  p.putImageData(img, 0, 0); if (look === 'hall' && kind !== 'dream') return c;
   for (let i = 0; i < w * h / 900; i++) { p.globalAlpha = 0.25 + 0.6 * roll(i + 200); r('#ffffff', roll(i * 3) * w, roll(i * 5 + 1) * h * 0.55, roll(i) < 0.08 ? 2 : 1, 1); } p.globalAlpha = 1;
-  if (L.moon && moon) { const m = Math.round(Math.min(w, h) * (look === 'forest' ? 0.13 : 0.085)), low = w > h * 2 && moon === 'play', mx = Math.round(m * (low ? 2.1 : 1.4)), my = Math.round(h * (low ? 0.14 : w > h && w < h * 1.65 ? 0.47 : 0.37)); for (let j = -m; j <= m; j++) { const q = Math.round(Math.sqrt(m * m - j * j)); r(L.moon, mx - q, my + j, q * 2 + 1); r(mixHex(L.moon, L.sky[1], 0.25), mx + q * 0.45, my + j, q * 0.55 + 1); } for (const [a, b, q] of [[-0.4, -0.2, 3], [0.1, 0.4, 4], [-0.1, -0.6, 2]]) r(mixHex(L.moon, L.sky[1], 0.2), mx + a * m, my + b * m, q, Math.max(1, q - 1)); }
-  for (let i = 0; i < 5; i++) { const cx = roll(i + 61) * w, cy = h * (0.18 + roll(i + 71) * 0.3), cw = 24 + roll(i + 81) * 40; p.globalAlpha = 0.2; for (let j = 0; j < 5; j++) r(L.sky[3], cx - cw / 2 + j * 3 + (j % 2) * 4, cy - j * 2, cw - j * 9, 2); } p.globalAlpha = 1;
-  /* three rows of hills, each with a lighter edge */
-  L.hills.forEach((v, k) => { const col = lit ? mixHex(v, L.sky[3], 0.1) : v; for (let x = 0; x < w; x++) { const y = h * (0.62 + k * 0.1) - Math.sin(x / (52 - k * 9) + k * 2.1 + 1) * h * 0.05 - Math.sin(x / 17 + k * 3) * h * 0.014 - Math.abs(Math.sin(x / 6 + k)) * (k < 2 ? 1 : 0); r(col, x, y, 1, h - y); r(mixHex(col, L.sky[3], 0.3), x, y, 1, 1); } });
-  const ground = Math.round(h * 0.9), G = { lantern: ['#7a4a4a', '#4a2a3c'], aurora: ['#eaf7fc', '#8fb8ce'], sakura: ['#9fce86', '#4f8258'], forest: ['#2f6b52', '#123236'], fair: ['#8a5a6a', '#4a2850'] }[kind === 'dream' ? 'sakura' : look] || ['#7a4a4a', '#4a2a3c'], gc = kind === 'dream' ? ['#a98af0', '#5a3a9c'] : G;
-  if (look === 'forest' && kind !== 'dream') for (let i = 0, x = 4; x < w; i++, x += 30 + roll(i + 5) * 46) THING.trunk(r, x, ground + 2, roll(i + 33) ** 0.6 * (i % 3 ? 0.5 : 1.7));
-  for (let row = 0; row < 2; row++) (GROWS[look] || []).forEach(([what, gap], j) => { for (let i = 0, x = roll(j * 7 + row * 3) * gap; x < w; i++, x += gap * (1.1 + roll(i * 3 + j * 11 + row * 5) * 1.6)) if (row || what !== 'chedi') THING[what](r, Math.round(x), ground - (row ? 0 : Math.round(h * 0.045)) + (row ? 2 : 0), roll(i * 5 + j * 17 + row * 29), lit); if (!row && j === GROWS[look].length - 1) for (let x = 0; x < w; x++) r(shade(gc[1], 0.85), x, ground - Math.round(h * 0.045), 1, 40); });
-  for (let x = 0; x < w; x++) { const y = ground + Math.round(Math.sin(x / 23) * 1.5); r(gc[0], x, y, 1, 2); r(gc[1], x, y + 2, 1, h); if (roll(x + 77) > 0.9) r(gc[0], x, y + 4 + roll(x) * 14, 2, 1); }
+  if (L.moon && moon) { const m = Math.round(Math.min(w, h) * (look === 'forest' ? 0.13 : 0.085)), low = w > h * 2 && moon === 'play', tall = h > w && moon === 'menu', mx = Math.round(tall ? w * 0.78 : m * (low ? 2.1 : 1.4)), my = Math.round(h * (low ? 0.14 : tall ? 0.25 : 0.27)); for (let j = -m; j <= m; j++) { const q = Math.round(Math.sqrt(m * m - j * j)); r(L.moon, mx - q, my + j, q * 2 + 1); r(mixHex(L.moon, L.sky[1], 0.25), mx + q * 0.45, my + j, q * 0.55 + 1); } for (const [a, b, q] of [[-0.4, -0.2, 3], [0.1, 0.4, 4], [-0.1, -0.6, 2]]) r(mixHex(L.moon, L.sky[1], 0.2), mx + a * m, my + b * m, q, Math.max(1, q - 1)); }
+  /* until the painting is there, or if it never comes: three rows of hills */
+  if (!town(look).ok) L.hills.forEach((v, k) => { for (let x = 0; x < w; x++) { const y = h * (0.62 + k * 0.1) - Math.sin(x / (52 - k * 9) + k * 2.1 + 1) * h * 0.05 - Math.sin(x / 17 + k * 3) * h * 0.014; r(v, x, y, 1, h - y); } });
   return c;
 }
-/* the big theatre: curtains, golden boxes and rows of seats */
-function paintHall(r, w, h, lit) {
-  const gold = lit ? ['#ffe9a0', '#f4c542', '#a8701c'] : ['#b8904c', '#8a6428', '#4f3414'];
-  for (let i = 0; i < 3; i++) { const y = h * (0.3 + i * 0.2); r('#1c0610', 0, y - 16, w, 16); for (let x = 2; x < w; x += 9) { const on = roll(x + i * 31) > 0.35; if (on) { r(lit ? '#6a4a7a' : '#2e1a30', x + 1, y - 7, 5, 5); r(lit ? '#a88ab8' : '#3c2440', x + 2, y - 10, 3, 3); } } r(gold[2], 0, y - 3, w, 9); r(gold[1], 0, y - 3, w, 2); for (let x = 0; x < w; x += 12) { r(gold[0], x + 3, y + 1, 5, 1); r(gold[1], x + 2, y + 2, 7, 2); } r('#1c0610', 0, y + 6, w, 1); }
-  for (let x = 0; x < w; x += 58) { r(gold[2], x, 0, 7, h * 0.92); r(gold[1], x, 0, 4, h * 0.92); r(gold[0], x + 1, 0, 1, h * 0.92); r(gold[1], x - 2, h * 0.2, 11, 4); }
-  const fold = (x0, x1) => { for (let x = Math.min(x0, x1); x < Math.max(x0, x1); x++) { const q = (Math.sin(x / 3.4) + 1) / 2, far = Math.abs(x - x0) / Math.abs(x1 - x0), low = h * (0.95 - 0.5 * far * far); r(mixHex(lit ? '#8a1426' : '#560c1a', lit ? '#e8404a' : '#9a2030', q), x, 0, 1, low); r(gold[1], x, low - 3, 1, 3); } };
-  fold(0, w * 0.13); fold(w, w * 0.87);
-  for (let x = 0; x < w; x++) { const q = (Math.sin(x / 4.6) + 1) / 2, y = 12 + Math.abs(Math.sin(x / 29)) * 11; r(mixHex(lit ? '#8a1426' : '#560c1a', lit ? '#e8404a' : '#9a2030', q), x, 0, 1, y); r(gold[0], x, y, 1, 2); }
-  r('#5a3020', 0, h * 0.92, w, h); r('#8a5034', 0, h * 0.92, w, 2); for (let x = 0; x < w; x += 22) r('#40200f', x, h * 0.92 + 2, 1, h);
+const cloudPic = look => pix('cloud' + look, 70, 11, r => { const c = PLACE[look].sky[3]; for (let j = 0; j < 5; j++) r(c, j * 4 + (j % 2) * 5, 9 - j * 2, 66 - j * 11, 2); });
+/* sky and town in one still picture, for the picture to share */
+function paintPlace(look, w, h, kind, moon = 'menu') {
+  const c = paintSky(look, w, h, kind, moon), p = c.getContext('2d'); if (!town(look).ok) return c;
+  const s = canvasOf(w, h); paintTown(p, s.getContext('2d'), look, w, h, kind === 'dusk' ? 0 : 1); p.globalAlpha = 0.8; p.globalCompositeOperation = 'lighter'; p.drawImage(s, 0, 0); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over'; return c;
 }
 
 /* sizes: one dot of the scene is a whole number of screen dots */
 function placeFit(look) {
-  const px = Math.max(2, Math.round(V.sh / 190)), moon = V.menu ? 'menu' : V.wide ? 'play' : false, key = [V.W, V.sh, look, moon].join();   // on a phone the lanes would cover the moon
-  if (SC.key === key) return; Object.assign(SC, { key, moon, px, w: Math.ceil(V.W / px), h: Math.ceil(V.sh / px), look });
-  SC.pics = { dusk: paintPlace(look, SC.w, SC.h, 'dusk', moon), lit: paintPlace(look, SC.w, SC.h, 'lit', moon), dream: null };
+  const px = Math.max(2, Math.floor(V.sh / 190), Math.min(5, Math.ceil(V.W / 400))), moon = V.menu ? 'menu' : V.wide ? 'play' : false, key = [V.W, V.sh, look, moon].join();   // on a phone the lanes would cover the moon
+  if (SC.key === key) return; Object.assign(SC, { key, moon, px, w: Math.ceil(V.W / px), h: Math.ceil(V.sh / px), look, sky: null, town: null, step: -1 });
+  SC.pics = { dusk: paintSky(look, SC.w, SC.h, 'dusk', moon), lit: paintSky(look, SC.w, SC.h, 'lit', moon), dream: null };
+  /* the lanes are almost solid: under them the town is not drawn at all, and on a wide screen (where paintLanes makes them quite solid) no sky either */
+  const all = Math.ceil(V.W / px), high = SC.h, side = Math.ceil((V.x + 10) / px); SC.seen = V.menu ? [[0, 0, all, high]] : V.wide ? [[0, 0, side, high], [SC.w - side - 1, 0, side + 1, high]] : [[0, 0, all, Math.ceil(high * 0.4)]];
+}
+/* behind the guests it is darker, so the four stand out */
+function dimTown(p, look, over) { if (V.menu || !V.wide) return; const { w, h } = SC, c = PLACE[look].lane, l = p.createLinearGradient(0, h * 0.5, 0, h); l.addColorStop(0, c + '00'); l.addColorStop(0.55, c + '80'); l.addColorStop(1, c + 'b0'); p.globalCompositeOperation = over; p.fillStyle = l; p.fillRect(0, h * 0.5, w, h * 0.5); p.globalCompositeOperation = 'source-over'; }
+/* sky and town are painted anew only when the light has changed a step; the lamps that came on last flare up for a moment */
+function townNow(look, light, t) {
+  const { w, h, pics } = SC, step = Math.round(light * 60); if (SC.sky && SC.step === step) return;
+  if (!SC.sky) SC.sky = canvasOf(w, h); { const k = SC.sky.getContext('2d'); k.globalAlpha = 1; k.drawImage(pics.dusk, 0, 0); k.globalAlpha = step / 60; k.drawImage(pics.lit, 0, 0); }
+  if (!town(look).ok) { SC.step = step; return; }
+  const n = lampsOn(look, light); if (!SC.town) { SC.town = canvasOf(w, h); SC.shine = canvasOf(w, h); SC.fresh = []; } else if (step > SC.step) lampOrder(look).slice(SC.n, n).forEach(l => SC.fresh.push([t, l]));
+  if (!V.menu && !pics.dream) pics.dream = dreamTown(look);   // now, and not when the cat falls asleep
+  SC.step = step; SC.n = n; const p = SC.town.getContext('2d'), s = SC.shine.getContext('2d'); p.clearRect(0, 0, w, h); s.clearRect(0, 0, w, h); paintTown(p, s, look, w, h, step / 60); dimTown(p, look, 'source-atop');
+}
+/* asleep and dreaming: the same town in one violet light */
+function dreamTown(look) {
+  const { w, h } = SC, c = paintSky(look, w, h, 'dream', SC.moon), p = c.getContext('2d'); if (!town(look).ok) return c;
+  const m = canvasOf(w, h), q = m.getContext('2d'); paintTown(q, null, look, w, h, 1); q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#4a2ca8'; q.globalAlpha = 0.55; q.fillRect(0, 0, w, h); q.fillStyle = '#c99aff'; q.globalAlpha = 0.16; q.fillRect(0, 0, w, h); p.drawImage(m, 0, 0); dimTown(p, look, 'source-over'); return c;
 }
 /* light: 0 to 1, how many lights are on · dream: 0 to 1 · t: seconds · beat: for what moves in time */
 function drawPlace(look, light, dream, t, beat) {
-  placeFit(look); const { px, w, h, pics } = SC, L = PLACE[look], still = calm.matches, put = pic => g.drawImage(pic, 0, 0, w * px, h * px);
-  if (light < 1) put(pics.dusk); if (light > 0) { g.globalAlpha = light; put(pics.lit); g.globalAlpha = 1; }
+  const T = town(look); placeFit(look); const { px, w, h, pics } = SC, L = PLACE[look], still = calm.matches, put = pic => g.drawImage(pic, 0, 0, w * px, h * px);
+  townNow(look, light, t); if (dream < 1 || !T.ok) {   // in the middle of a dream nothing of this is seen
+  const part = (pic, from, to) => SC.seen.forEach(([x, y, a, b]) => { const y0 = Math.max(y, from), tall = Math.min(y + b, to) - y0; if (tall > 0) g.drawImage(pic, x, y0, a, tall, x * px, y0 * px, a * px, tall * px); });
+  if (V.wide && !V.menu) part(SC.sky, 0, h); else put(SC.sky);
+  if (look !== 'hall') { const m = cloudPic(look); g.globalAlpha = 0.2; for (let i = 0; i < 5; i++) { const cw = (0.5 + roll(i + 81) * 0.6) * 70 * px, x = ((roll(i + 61) + (still ? 0 : t * (0.0016 + roll(i + 7) * 0.0016))) % 1) * (V.W + cw) - cw; g.drawImage(m, Math.round(x / px) * px, Math.round(V.sh * (0.12 + roll(i + 71) * 0.26) / px) * px, cw, m.height * px); } g.globalAlpha = 1; }
   if (look === 'aurora') drawAurora(t, light);
   if (look === 'fair') drawWheel(t, light);
+  if (T.ok) {
+    const at = standsAt(look, w, h), P = PLATES[look]; part(SC.town, Math.max(0, at.y), h); const q = ((beat % 1) + 1) % 1; g.globalCompositeOperation = 'lighter'; g.globalAlpha = still ? 0.5 : 0.34 + 0.34 * (1 - q) ** 2; const ys = P.lamps.map(l => l[1]); part(SC.shine, Math.max(0, at.y + (Math.min(...ys) - 14) * at.z), Math.min(h, at.y + (Math.max(...ys) + 24) * at.z));
+    if (SC.fresh.length) { SC.fresh = SC.fresh.filter(([t0]) => t - t0 < 0.7 && t >= t0); for (const [t0, [x, y, a, b, tone]] of SC.fresh) { const u = (t - t0) / 0.7, r = Math.min(24, 8 + Math.sqrt(a * b) * 2.4) * at.z * px * (still ? 1 : 0.5 + u); g.globalAlpha = (1 - u) * (SC.fresh.length > 8 ? 0.35 : 0.9); g.drawImage(glow(P.tones[tone]), (at.x + (x + a / 2) * at.z) * px - r, (at.y + (y + b / 2) * at.z) * px - r, r * 2, r * 2); } }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
   if (look === 'forest') drawSparks(t, light);
-  if (dream > 0) { if (!pics.dream) pics.dream = paintPlace(look, w, h, 'dream', SC.moon); g.globalAlpha = dream; put(pics.dream); g.globalAlpha = 1; }
+  }
+  if (dream > 0) { if (!pics.dream) pics.dream = dreamTown(look); g.globalAlpha = dream; put(pics.dream); g.globalAlpha = 1; }
   /* lanterns on a string: they light up from the middle outwards */
   const gap = Math.max(44, V.W / Math.max(6, Math.round(V.W / 88))), n = Math.ceil(V.W / gap), s = px;
   if (look !== 'hall') for (let i = 0; i < n; i++) {

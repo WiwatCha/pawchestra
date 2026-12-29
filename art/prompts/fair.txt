@@ -1,0 +1,11 @@
+A painted game backdrop: a Thai temple fair at night. On the left a white and gold bell-shaped chedi with a slender golden spire beside a temple hall with a three-tiered orange and green roof with golden gable tips. In front of it and to the right a long row of market stalls with striped awnings in red, blue and yellow, with fruit, toys and hanging prizes. Only here: a small carousel with a pointed striped roof; a throwing booth with shelves of clay dolls and balloons; an outdoor cinema screen between two poles, blank white-blue. Strings of round bulbs run from pole to pole. A few coconut palms. Leave the sky free of any big wheel. Colours: violet and plum shadows, gold, orange, turquoise, red.
+
+Manner: clean flat art like cut paper, no outlines at all. Every material has at most three flat tones (light, base, shadow) with crisp edges between them; no gradients, no texture, no grain, no blur, no glow haze. Shadows lean to cool violet, lit sides are warm. Shapes are big, round and a little stubby, friendly like a toy. The smallest detail is about 7 pixels wide in this picture. Things further away are paler, bluer and simpler; the nearest row has the strongest tones.
+
+Frame: wide landscape picture 1536x1024, straight side view at eye level, like the painted backdrop of a small theatre. The place fills the whole width with interesting things from the far left to the far right, none of them only in the middle, and nothing important touches the left or right edge. Its uneven skyline runs between 35 percent and 55 percent from the top; two or three tall things rise up to 27 percent from the top. The lowest 11 percent is a plain level strip of ground, empty.
+
+Everything above the skyline is one perfectly flat pure green (#00FF00), without clouds, stars, moon, birds or haze; the edges against it are hard, and that colour appears nowhere else, except in the openings through which one sees the sky.
+
+Hour: early night, and every lamp is burning. All lamps, windows and glowing things are painted as small solid shapes in only these light tones: lemon #FFF3A0, pink #FF9AD0, amber #FFC04A. Those tones appear nowhere else in the picture. Around a lamp the material nearest to it is one flat tone lighter; no halo.
+
+No people, no animals, no letters, no writing, no frame, no user interface.

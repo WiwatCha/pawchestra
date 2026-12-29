@@ -137,7 +137,7 @@ function drawWay(now) {
     const beat = chart.beat(now) / 2, step = still || !(walking || lift || hit) ? 0 : (((Math.floor((back ? -beat : beat) * 8) + i * 3) % 8) + 8) % 8;   // steps run backwards while they are pushed back
     g.save(); if (cut) { g.beginPath(); g.rect(x - 30 * s, -9, 60 * s, y + 9 + 3 * s); g.clip(); }
     g.translate(snap(x), snap(y + s + dy)); if (turn) { g.translate(0, -16 * s); g.rotate(turn); g.translate(0, 16 * s); } g.scale(1, sy);
-    drawPet(g, who * 2 + 1, step, -24 * s, -44 * s, s); if (R) rider(RIDES[who], s, now);
+    if (home && !lift && !(R && R.on[RIDES[who]])) drawPet(g, 8 + who, 0, -24 * s, -44 * s, s); else drawPet(g, who * 2 + 1, step, -24 * s, -44 * s, s); if (R) rider(RIDES[who], s, now);
     g.restore();
     if (hit && gag.what === 'peel') at(peelPic(), x - 6 * s - k * 16 * s, y - 6 * s - Math.sin(Math.PI * Math.min(1, k * 1.6)) * 10 * s, s, 1 - Math.max(0, k - 0.8) * 5);
   }

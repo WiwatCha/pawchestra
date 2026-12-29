@@ -1,4 +1,4 @@
-Sounds and pictures of the game. The guests (frog, duck, owl, bear), the hats and the six places are drawn by the game itself.
+Sounds and pictures of the game. The guests (frog, duck, owl, bear), the hats and the skies are drawn by the game itself.
 icon-192.png, icon-480.png and cover.jpg are pictures of the game.
 
 orch.mp3 (the orchestra, made by tools/orchestra_sounds.py) and lantern.mp3
@@ -43,3 +43,8 @@ voices.mp3 (the dog and the cat), all CC0 1.0 (public domain dedication), from O
 pets.png
   The walking dog, cat and pig, cut out by tools/piano_pets.py from the samples of nb3-pixel-character-craft, CC0 1.0.
   https://github.com/cayden970207/nb3-pixel-character-craft
+
+place-*.png (the six places) and pets-poses.png (the dog, the cat and the pig cheering and sad)
+  Painted for this game by an image model (OpenAI's, through the Codex command line tool) from the orders in art/prompts; the poses were
+  painted after pets.png (CC0, above). Made into real pixels by art/cut.py and art/poses.py with the image tools of agent-sprite-forge,
+  MIT: https://github.com/0x0funky/agent-sprite-forge  None of its code or pictures is part of the game.
