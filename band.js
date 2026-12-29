@@ -98,6 +98,18 @@ function bandParts(chart, look, { count = 0, lead = 0, tune = 0, who = bar => Ma
   if (h) [0, h.kind === 'm' ? 3 : h.kind === '5' ? 7 : 4, 7, 12].forEach((iv, i) => { add(end, 0, t => S.note('key', 60 + h.root % 12 + iv, t + i * 0.03, 1.8, 0.34)); add(end - 40000, 3, t => guest('str', 55 + h.root % 12 + iv, t, 1.5, 0.14)); add(end, 4, t => guest('brass', 58 + h.root % 12 + iv, t, 1.3, 0.16)); });
   return list.sort((a, b) => a.us - b.us);
 }
+/* What the four are seen to play, in the order of CAST, as [{ at, high }]: the frog the loud strokes of the drums, the duck the melody, the owl a stroke of the bow
+   on every beat, the bear the notes of the tuba. The same moments as in bandParts(). high: 0 a low note to 2 a high one */
+function strokesOf(chart) {
+  const us = chart.us, N = chart.beats, G = GROOVES[chart.groove] || (N === 3 ? GROOVES.waltz : GROOVES.pop), drum = [], bow = [], tuba = [], tones = chart.tune.map(n => n.tone), lo = Math.min(...tones), third = Math.max(1, (Math.max(...tones) - lo) / 3);
+  for (let bar = 0; bar < chart.bars; bar++) {
+    const turn = bar % 4 === 3 && N === 4 && !/lullaby|music box|ballet|taiko/.test(chart.groove), last = bar === chart.bars - 1;
+    for (let k = 0; k < N * 4; k++) if (!(last && k) && (turn && k >= 12 || Object.entries(G).some(([name, [row]]) => !/hat|open|tri|jing/.test(name) && row[k % row.length] === 'x' && !(turn && k >= 12)))) drum.push({ at: us(bar * N + k / 4) });
+    for (let k = 0; k < N; k++) bow.push({ at: us(bar * N + k) });
+  }
+  for (const h of chart.chords) for (let k = 0; k < h.beats; k++) if (N === 3 ? k === 0 : k % 2 === 0 || h.beats < 3) tuba.push({ at: us(h.beat + k) });
+  return [drum, chart.tune.map(n => ({ at: n.at, high: Math.min(2, Math.floor((n.tone - lo) / third)) })), bow, tuba];
+}
 /* a guest walks on: a quick run up the chord in its own voice, so the ear hears who it is */
 function bandJoin(who, full, chart, now, t) {
   const h = chart.chords.filter(x => x.at <= now).pop() || chart.chords[0], voice = ['', '', 'flute', 'pizz', 'brass'][who + 1], third = h.kind === 'm' ? 3 : h.kind === '5' ? 7 : 4;
@@ -105,4 +117,4 @@ function bandJoin(who, full, chart, now, t) {
   if (who === 0) return ['tomh', 'tomh', 'toml', 'toml', 'snare'].forEach((n, i) => Sound.hit(n, t + i * 0.055, 0.34));
   [0, third, 7, 12, 12 + third].forEach((iv, i) => Sound.note(voice, 60 + h.root % 12 + iv, t + i * 0.055, 0.3, 0.3));
 }
-if (typeof module !== 'undefined') module.exports = { CAST, GROOVES, COLOURS, bandParts };
+if (typeof module !== 'undefined') module.exports = { CAST, GROOVES, COLOURS, bandParts, strokesOf };
