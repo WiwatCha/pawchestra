@@ -101,7 +101,7 @@ function wayLand(G) {
 const RIDES = [0, 2, 1], BACK = [[-7, 25], [-4, 33], [-3, 20]];
 function rider(i, s, now) {
   if (!R.on[i]) return; const z = Math.max(1, Math.round(s * 0.6 * V.d)) / V.d, [x, y] = BACK[RIDES.indexOf(i)], u = clamp01((now - R.joined[i]) / 420000), up = calm.matches ? 0 : (1 - u) * 14 * s + (i === 2 ? Math.sin(now / 260000) * 2 * s : 0);
-  g.drawImage(guestPic(CAST[i].id, playing(CAST[i].id, chart.beat(now)).f), -24 * z + x * s, -(y * s) - 44 * z - up, 48 * z, 44 * z);
+  putGuest(g, posePic(CAST[i].id, danceOf(CAST[i].id, chart.beat(now), guestNow(i, now, R.round.state).how).pose), x * s, -(y * s) - up, z);
 }
 function drawWay(now) {
   const G = wayGeo(), { s, h } = G, land = wayLand(G), still = calm.matches, W = V.W, snap = v => Math.round(v * V.d) / V.d;
@@ -122,7 +122,7 @@ function drawWay(now) {
   const back = R && !gag && !home && WAY.v < -0.004, walking = R && !gag && !home && now > 0 && (now < lastNote || Math.abs(WAY.v) > 0.004);
   const middle = spot(1);
   if (ufo > 0.12 && ufo < 0.82) { const y = 20 * s, b = g.createLinearGradient(0, y, 0, h); b.addColorStop(0, '#beffc89e'); b.addColorStop(1, '#beffc81a'); g.fillStyle = b; g.beginPath(); g.moveTo(middle - 12 * s, y); g.lineTo(middle + 12 * s, y); g.lineTo(middle + (G.gap + 23) * s, h); g.lineTo(middle - (G.gap + 23) * s, h); g.fill(); }
-  if (R && R.on[3] && !lift) { const x = spot(3), y = groundAt(x), z = s * 0.9; g.save(); g.translate(snap(x), snap(y + s - (walking && !still ? Math.abs(Math.sin(now / BEAT * Math.PI + 1.5)) * 2 * s : 0))); g.drawImage(guestPic('bear', playing('bear', chart.beat(now)).f), -24 * z, -44 * z, 48 * z, 44 * z); g.restore(); }
+  if (R && R.on[3] && !lift) { const x = spot(3), y = groundAt(x), z = s * 0.9; g.save(); g.translate(snap(x), snap(y + s - (walking && !still ? Math.abs(Math.sin(now / BEAT * Math.PI + 1.5)) * 2 * s : 0))); const m = danceOf('bear', chart.beat(now), guestNow(3, now, R.round.state).how); g.rotate(m.tilt); g.scale(1 + m.squash, 1 - m.squash); putGuest(g, posePic('bear', m.pose), 0, 0, z); g.restore(); }
   for (let i = 2; i >= 0; i--) {
     const who = ORDER[i], hit = gag && gag.who === who && !still, x = spot(i), y = groundAt(x);
     let dy = home && !still ? -Math.abs(Math.sin(ms / 190 + i * 0.9)) * 7 * s : walking && !still ? -Math.abs(Math.sin(now / BEAT * Math.PI + i * 0.5)) * 2 * s : 0, turn = 0, cut = false, sy = 1;
