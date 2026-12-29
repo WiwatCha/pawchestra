@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { SONGS, WORLDS, DIFFS, buildChart, levelOf } = require('../songs.js'), { createRound } = require('../rules.js');
+const { SONGS, WORLDS, DIFFS, buildChart, levelOf } = require('../songs.js'), { createRound } = require('../rules.js'), { playAll } = require('./player.js');
 const all = SONGS.flatMap(s => DIFFS.map((_, d) => [s, buildChart(s.id, d), d])), each = f => { for (const [s, c, d] of all) f(s, c, `${s.id} ${DIFFS[d].id}`, d); };
 test('six places with three songs each, and every place can be reached with the stars of the places before it', () => {
   WORLDS.forEach((w, i) => { assert.equal(SONGS.filter(s => s.world === i).length, 3, w.id); assert.ok(w.need <= SONGS.filter(s => s.world < i).length * 3 * 0.7, `${w.id} needs ${w.need}`); });   // on one difficulty alone, without three stars everywhere
@@ -19,15 +19,12 @@ test('nothing to tap for the cat while it sleeps, and the dog can fill every gre
     for (const n of grey) assert.ok(c.notes.some(d => d.lane === 0 && Math.abs(d.next - n.at) < 2), `${id} bar ${b}`); }
 }));
 test('a clean round of every song: all notes, all dreams, all apples, all ducks; all three animals have work', () => each((s, c, id, d) => {
-  const r = createRound(c), ev = []; for (const n of c.notes) if (!n.grey) { ev.push([n.at, 'press', n.lane]); if (n.hold) ev.push([n.at + n.len, 'release', n.lane]); }
-  for (const x of c.rolls) for (let i = 0; i < x.need; i++) ev.push([x.at + Math.round(x.len * (i + 0.5) / x.need), 'press', 1 + i % 2]);
-  ev.sort((a, b) => a[0] - b[0]); for (const [t, k, l] of ev) { r.advance(t); r[k](l, t); } r.advance(c.endUs + 1e6);
-  const x = r.result(); assert.equal(x.hit, x.notes, id); assert.equal(x.dreams, x.naps, id); assert.equal(x.eaten, x.pigNotes, id); assert.equal(x.flocks, x.rolls, id); assert.equal(x.level, 4, id);
-  assert.ok(x.dogNotes >= 8 && x.pigNotes >= 3 && c.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2)).length >= 8, `${id} dog ${x.dogNotes} pig ${x.pigNotes}`); assert.ok(c.endUs > 26e6 && c.endUs < 60e6, id);
+  const x = playAll(createRound, c); assert.equal(x.hit, x.notes, id); assert.equal(x.dreams, x.naps, id); assert.equal(x.eaten, x.pigNotes, id); assert.equal(x.flocks, x.rolls, id); assert.equal(x.level, 4, id);
+  assert.ok(x.dogNotes >= 7 && x.pigNotes >= 3 && c.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2)).length >= 4, `${id} dog ${x.dogNotes} pig ${x.pigNotes}`); assert.ok(c.endUs > 26e6 && c.endUs < 60e6, id);
 }));
 test('call and answer: at least four in a song, each asks with the melody, each answer is long enough and nothing else happens in it', () => each((s, c, id) => {
-  const live = createRound(c).state.calls; assert.ok(live.length >= 4, id); assert.equal(live.length, c.naps.length, id);
-  for (const k of live) { assert.ok(c.asked.filter(n => n.bar === k.bar).length >= 1, `${id} bar ${k.bar} asks nothing`); assert.ok(k.to - k.from >= 2200000 && k.to - k.from <= 7000000, `${id} answer ${k.to - k.from}`); assert.ok(k.need < k.notes.length && k.notes.length >= 3, id);
+  const live = createRound(c).state.calls; assert.ok(live.length >= 4, id); assert.equal(live.length, c.naps.length + c.solos.length, id);
+  for (const k of live) { if (k.solo) continue; assert.ok(c.asked.filter(n => n.bar === k.bar).length >= 1, `${id} bar ${k.bar} asks nothing`); assert.ok(k.to - k.from >= 2200000 && k.to - k.from <= 7000000, `${id} answer ${k.to - k.from}`); assert.ok(k.need < k.notes.length && k.notes.length >= 3, id);
     assert.ok(k.end < c.bars, `${id} answer in the last bar`); assert.ok(!c.naps.some(b => b > k.bar && b < k.end) && !c.rolls.some(r => r.at >= k.from && r.at < k.to), id); }
   assert.ok(live[3].to < c.endUs * 0.97 && live[0].from < c.endUs * 0.3, id);
 }));
@@ -38,5 +35,14 @@ test('guests only where they are announced, one trick at a time', () => each((s,
   for (const d of c.dark) assert.ok(c.calls.some(k => k.from === d.start && k.to === d.end) && !c.rolls.some(r => r.at >= d.start && r.at < d.end), id);   // the owl darkens an answer, nothing else
   for (const r of c.rolls) { assert.ok(!c.notes.some(n => (n.lane === 1 || n.lane === 2) && n.at >= r.at && n.at < r.at + r.len), `${id} notes under the ducks`); assert.ok(r.need / (r.len / 1e6) < 6, `${id} ${r.need} ducks in ${r.len}`); }
 }));
-test('a song that is played faster is shorter, with the same notes', () => { const a = buildChart('jingle'), b = buildChart('jingle', 1, { rate: 1.15 }); assert.equal(a.notes.length, b.notes.length); assert.ok(Math.abs(a.endUs / b.endUs - 1.15) < 0.001); });
+test('a song that is played faster is shorter, with the same notes', () => { const a = buildChart('jingle', 1, { solos: false }), b = buildChart('jingle', 1, { rate: 1.15, solos: false }); assert.equal(a.notes.length, b.notes.length); assert.ok(Math.abs(a.endUs / b.endUs - 1.15) < 0.001); });
 test('the clock of a song that speeds up: beats and microseconds agree both ways', () => { const c = buildChart('mountain'); for (let b = 0; b < c.bars * c.beats; b += 0.37) assert.ok(Math.abs(c.beat(c.us(b)) - b) < 1e-4, String(b)); assert.ok(c.beatLen(c.endUs - 1e5) < c.beatLen(0)); });
+
+test('throw and catch: every song has it, never first, with room for it, nothing else in its bars, and only notes of the chord', () => each((s, c, id) => {
+  assert.ok(c.solos.length >= 1 && c.solos.length <= 2, `${id} ${c.solos.length}`); assert.ok(c.naps[0] < c.solos[0].bar, id); if (s.id !== 'birthday') assert.equal(c.solos.length, 2, id);
+  for (const o of c.solos) {
+    assert.ok(o.stop - o.start >= 1900000, `${id} ${o.stop - o.start}`); assert.ok(o.end < c.bars, id); assert.equal(o.from, c.barAt[o.bar + 2]);
+    assert.ok(!c.notes.some(n => n.at + n.len > o.start && n.at < o.to), `${id} a note in the solo`); assert.ok(!c.naps.some(b => b >= o.bar && b < o.end) && !c.rolls.some(r => r.at >= o.start && r.at < o.to), id);
+    for (let k = 0; k < o.slots; k++) { const us = c.us(o.bar * c.beats + k * o.step), h = c.chords.filter(h => h.at <= us).pop(), up = h.kind === '5' ? [0, 7] : [0, h.kind === 'm' ? 3 : 4, 7], t = [0, 1, 2, 3].map(l => c.voice(l, us)); assert.ok(t.every((x, i) => up.includes((x - h.root + 120) % 12) && (!i || x > t[i - 1])), `${id} ${t}`); }
+  }
+}));

@@ -60,10 +60,11 @@ const wake = () => Sound.ctx && Sound.ctx.state === 'running' ? Promise.resolve(
 function choose(id) { setSong(id, diff); store.set('song', id); store.set('last-' + world, id); showWorld(false); wake().then(() => { if (!R) startPreview(); }); }
 function setDiff(d) { diff = d; store.set('diff', d); if (songsIn(world).some(s => s.id === song.id)) setSong(song.id, d); showWorld(false); if (P) P.chart = chart, startPreview(); }
 function go() { if ($('go').disabled) return; if (!songsIn(world).some(s => s.id === song.id)) return; begin(); }
-/* the first song of all begins with the four basic lessons, and a song with a new trick with the lesson for it, once. Whoever skips them learns while playing (waitFor in game.js) */
+/* The first song of all begins at once: the first note of every animal and the first solo wait for the player (waitFor in game.js).
+   A song with a new trick begins with the lesson for it, once */
 function begin() {
   const guests = []; if (chart.rolls.length) guests.push('duck'); if (chart.notes.some(n => n.hop != null)) guests.push('frog'); if (chart.dark.length) guests.push('owl');
-  const fresh = guests.filter(k => !knows(k)); if (!knows('basics') && !knows('dog') && !knows('cat')) fresh.unshift(...BASICS); if (fresh.length) return openLessons(fresh, true); startRound();
+  const fresh = guests.filter(k => !knows(k)); if (fresh.length) return openLessons(fresh, true); startRound();
 }
 
 /* ---------- the song of the day: the same for everybody, with something added ---------- */
@@ -71,6 +72,7 @@ function dailyOf(date = new Date()) {
   const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-'), n = Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
   const s = SONGS[(n * 7 + Math.floor(n / SONGS.length)) % SONGS.length], own = WORLDS[s.world].guests;
   const twists = [['เร็วขึ้น 15%', { rate: 1.15 }], ['กบขี่ปลา', { guests: [...own, 'frog'] }, 'frog'], ['นกฮูกดับไฟ', { guests: [...own, 'owl'] }, 'owl'], ['เป็ดข้ามถนน', { guests: [...own, 'duck'] }, 'duck']].filter(t => !t[2] || (!own.includes(t[2]) && (t[2] !== 'duck' || s.ducks)));
+  if (canTurn(s)) twists.push(['ทำนองเศร้า', { sad: true }]);
   const t = twists[(Math.floor(n / SONGS.length) + SONGS.indexOf(s)) % twists.length]; return { day, n, song: s.id, say: t[0], how: t[1] };
 }
 function playDaily() { const d = dailyOf(); wake().then(() => { today = d; setSong(d.song, 1, d.how); begin(); }); }
@@ -163,25 +165,35 @@ function tuneDraw(W, foot, z) {
 function finish() {
   R.over = true; Sound.stop(0.2);
   const x = R.round.result(), v = starsOf(R.trip, x), before = starTotal(), key = song.id + ':' + diff, old = today ? null : bests[key], record = !old || x.score > old.score;
-  if (today) { if (v.stars && daily.last !== today.day) { const y = new Date(); y.setDate(y.getDate() - 1); daily = { got: daily.got + 1, last: today.day, streak: daily.last === dailyOf(y).day ? daily.streak + 1 : 1 }; store.set('daily', daily); } }
+  const topToday = today && daily.topDay === today.day ? daily.top : 0; if (today) { daily.topDay = today.day; daily.top = Math.max(topToday, x.score); store.set('daily', daily); }
+  if (today) { if (v.stars && daily.last !== today.day) { const y = new Date(); y.setDate(y.getDate() - 1); daily = { ...daily, got: daily.got + 1, last: today.day, streak: daily.last === dailyOf(y).day ? daily.streak + 1 : 1 }; store.set('daily', daily); } }
   else { bests[key] = { score: Math.max(x.score, old ? old.score : 0), stars: Math.max(v.stars, old ? old.stars : 0), crown: v.crown || !!(old && old.crown) }; store.set('bests', bests); }
   page('end'); endedAt = performance.now();
   const title = v.crown ? 'ไม่พลาดเลย!' : v.stars === 3 ? 'สุดยอดวงดนตรี!' : v.home ? 'ถึงบ้านแล้ว!' : x.level === RULES.GUESTS ? 'ครบวงแล้ว!' : R.trip.reach() > 0.7 ? 'อีกนิดเดียว!' : 'ลองอีกทีนะ';
   $('endTitle').textContent = title; $('endSong').textContent = `${song.name} · ${today ? 'เพลงประจำวัน' : DIFFS[diff].name}`; $('endStars').textContent = `ได้ ${v.stars} ดาวจาก 3`;
-  $('endBest').textContent = today ? (daily.last === today.day ? `ดาวประจำวันแล้ว${daily.streak > 1 ? ` · ${daily.streak} วันติด` : ''}` : '') : !old ? 'คะแนนแรกของเพลงนี้' : record ? 'สถิติใหม่!' : 'สถิติ ' + old.score.toLocaleString('en'); $('endBest').classList.toggle('new', !today && record && !!old);
-  $('nPerfect').textContent = x.perfect; $('nGood').textContent = x.great + x.fair; $('nMiss').textContent = x.notes - x.hit + v.wrong; $('nCombo').textContent = x.best; $('nFull').textContent = `${x.level}/${RULES.GUESTS}`;
+  $('endBest').textContent = today ? (!topToday ? 'คะแนนแรกของวันนี้' : x.score > topToday ? 'ดีที่สุดของวันนี้!' : 'วันนี้ดีสุด ' + topToday.toLocaleString('en')) + (daily.streak > 1 && daily.last === today.day ? ` · ${daily.streak} วันติด` : '') : !old ? 'คะแนนแรกของเพลงนี้' : record ? 'สถิติใหม่!' : 'สถิติ ' + old.score.toLocaleString('en'); $('endBest').classList.toggle('new', today ? !!topToday && x.score > topToday : record && !!old);
+  $('nPerfect').textContent = x.perfect; $('nGood').textContent = x.great + x.fair; $('nMiss').textContent = x.notes - x.hit; $('nCombo').textContent = x.best; $('nFull').textContent = `${x.level}/${RULES.GUESTS}`; R.result = { ...x, ...v };
   /* what the new stars open */
   const after = starTotal(), got = need => need > before && need <= after, news = cfg.all ? [] : [...WORLDS.map((w, i) => got(w.need) && [`เปิดเมืองใหม่ ${w.name}`, () => { world = i; store.set('world', i); openMenu(); }]), ...HATS.map(h => got(h.need) && [`ได้${h.name}`, () => openHats(), h.id])].filter(Boolean);
   $('news').replaceChildren(...news.map(([text, f, hat]) => { const b = el('button'); if (hat) { const c = document.createElement('canvas'); c.width = 22; c.height = 18; c.getContext('2d').drawImage(hatPic(hat), 0, 0); b.append(c); } b.append(el('span', '', text)); b.addEventListener('click', f); return b; }));
-  phrases($('tip'), news.length ? '' : tipFor(x)); $('tip').hidden = !!news.length; showSync();
+  phrases($('tip'), news.length ? '' : tipFor(x)); $('tip').hidden = !!news.length; showSync(); showRiffs(); showNext(v.stars);
   R.result = { ...x, ...v, most: R.most || 0 }; boardOpen({ score: x.score, ...v, title, look: song.look });
 }
+/* one button on to something new: the next song without a star in this place, or else the first of the next place that is open */
+function nextSong() {
+  if (today || song.own) return null; const w = song.world, L = songsIn(w), i = L.findIndex(s => s.id === song.id), after = [...L.slice(i + 1), ...L.slice(0, i)], fresh = s => !(bestOf(s.id) && bestOf(s.id).stars);
+  const here = after.find(fresh); if (here) return here; const far = WORLDS.findIndex((_, k) => k > w && isOpen(k)); if (far > 0) return songsIn(far).find(fresh) || songsIn(far)[0]; return after[0];
+}
+function showNext(stars) { const n = stars ? nextSong() : null; $('next').hidden = !n; $('end').classList.toggle('on', !!n); if (n) $('next').replaceChildren(el('span', '', 'เพลงต่อไป'), el('small', '', n.name)); }
+function goNext() { const n = nextSong(); if (!n) return openMenu(); world = n.world; store.set('world', world); setSong(n.id, diff); store.set('song', n.id); store.set('last-' + world, n.id); if (R && R.over) { R = null; ARC.x = null; } begin(); }
 /* one thing to try next, never a list */
 function tipFor(x) {
+  if (R.result && R.result.wrong > 9) return `แตะเกินมา ${R.result.wrong} ครั้ง รอให้โน้ตถึงเส้นก่อนค่อยแตะ`;
   if (!R.trip.home()) return `แตะโดน ${TRIP.PASS * 100}% ขึ้นไป แล้ววงจะเดินถึงบ้าน รอบนี้ ${Math.floor(R.trip.rate() * 100)}%${diff && !today ? ` ลองระดับ${DIFFS[diff - 1].name}ก่อนก็ได้` : ''}`;
   if (x.level < RULES.GUESTS) return `รอบหน้า: พอแถบทองมา แตะให้โดนจนไฟครบ ${CAST[castAt(x.level)].name}ยังรอเข้าวงอยู่`;
   if (x.flocks < x.rolls) return 'รอบหน้า: ตอนเป็ดข้ามถนน ใช้สองนิ้วสลับกันรัวช่องกลาง';
   if (x.slept < x.naps) return 'รอบหน้า: พอเห็นผ้าห่มสีม่วง ปล่อยมือจากช่องกลางสองช่อง';
+  if (x.solos && x.thrown < x.solos * 4) return 'ลองดู: ตอนช่องว่าง โยนโน้ตขึ้นไปให้เยอะกว่านี้ รับคืนได้ทุกตัว คะแนนจะพุ่ง';
   if (x.dreams < x.naps) return 'ลองดู: ตอนแมวหลับ แตะช่องหมาให้ตรงมากทุกตัว หมาจะคาบโน้ตมาให้ ไฟติดล่วงหน้า';
   if (x.eaten < x.pigNotes) return 'รอบหน้า: กดช่องหมูค้างไว้จนหางของแอปเปิลหมด';
   if (x.hit < x.notes) return `เหลืออีก ${x.notes - x.hit} ตัวจะไม่พลาดเลย`;
@@ -199,6 +211,7 @@ function poster() {
   [0, 1, 2].forEach(i => drawPet(p, x.home ? 8 + i : i * 2, 0, 200 + (i - 1) * 48 - 30, 146, 1.25));
   const cols = ['#fffdf2', '#ffe9a0', '#ffd23f', '#ff9d2e'], white = ['#ffffff', '#ffffff', '#ffe9f0', '#ffc9da'], line = (t, px, y, c) => { const im = pixText(t, px, 380, c); put(im, Math.round(200 - im.width / 2), y); };
   line($('endTitle').textContent, 24, -6, white); line(x.score.toLocaleString('en'), 34, 48, cols); [0, 1, 2].forEach(i => put(bigStar(i < x.stars ? 1 : 0), 166 + i * 24, 35)); line(song.name, 15, 100, white);
+  R.riffs.filter(r => r.notes.some(n => n.by === 'player')).slice(0, 2).forEach((r, i) => { const im = riffPic(r, 1); p.globalAlpha = 0.6; p.fillStyle = '#12081c'; p.fillRect(i ? w - im.width - 12 : 6, 52, im.width + 6, 32); p.globalAlpha = 1; put(im, i ? w - im.width - 9 : 9, 55); });
   const tag = pixText('PAWCHESTRA', 11, 120, white); put(tag, w - tag.width - 6, h - tag.height - 2); return c;
 }
 /* the picture is shown first: some browsers and frames neither share nor download, but a picture on the page can always be kept */
@@ -218,7 +231,7 @@ const PAW = window.PAW = { get R() { return R; }, get chart() { return chart; },
 const press1 = (id, f) => $(id).addEventListener('click', f);
 press1('start', startGame); press1('toSaves', () => openSaves('title')); press1('toSaves2', () => openSaves('menu')); press1('savesBack', closeSaves); press1('codeCopy', copyCode); press1('codeLoad', loadCode); press1('music', () => { cfg.music = cfg.music === false; store.set('cfg', cfg); musicSays(); sfx('tap'); }); press1('toTale', openTale); press1('toTitle', openTitle); press1('taleSkip', taleEnd); press1('taleNext', taleNext); press1('taleBack', () => { sfx('back'); taleGo(TALE.i - 1); });
 const musicSays = () => { const on = cfg.music !== false; $('music').classList.toggle('off', !on); $('music').setAttribute('aria-pressed', on); }; musicSays();
-press1('toHow', () => openLessons(LESSONS.map(l => l.id), false)); press1('lessonNext', () => { $('lessonNext').blur(); lessonGo(LES.i + 1); }); press1('lessonOut', lessonOut); addEventListener('focus', lessonWake); document.addEventListener('visibilitychange', () => document.hidden || lessonWake()); press1('other', openMenu); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', showPicture); press1('keep', sharePicture); press1('toEnd', () => page('end'));
+press1('toHow', () => openLessons(LESSONS.map(l => l.id), false)); press1('lessonNext', () => { $('lessonNext').blur(); lessonGo(LES.i + 1); }); press1('lessonOut', lessonOut); addEventListener('focus', lessonWake); document.addEventListener('visibilitychange', () => document.hidden || lessonWake()); press1('other', openMenu); press1('next', goNext); press1('riffs', playRiffs); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', showPicture); press1('keep', sharePicture); press1('toEnd', () => page('end'));
 press1('syncMinus', () => setSync(syncMs - 10)); press1('syncPlus', () => setSync(syncMs + 10));
 press1('prevWorld', () => goWorld(world - 1)); press1('nextWorld', () => goWorld(world + 1)); press1('go', go); press1('daily', playDaily); press1('toHats', () => openHats()); press1('toOptions', openOptions); press1('tuneNow', openTune); press1('tuneAgain', openTune); press1('tuneOk', openMenu);
 for (const b of document.querySelectorAll('.back')) b.addEventListener('click', openMenu);

@@ -7,7 +7,7 @@ const GAG_MS = { hole: 1150, peel: 950, ufo: 1800 }, GAG_WORD = { hole: 'ตก�
 const ORDER = [0, 1, 2];                // who walks first: dog, cat, pig
 const roadOf = H => H < 420 ? 48 : Math.max(64, Math.min(120, Math.round(H * 0.13)));
 let lastNote = 1;
-function waySong() { lastNote = Math.max(1, ...chart.notes.map(n => n.at), ...chart.rolls.map(x => x.at + x.len)); WAY.key = ''; }   // another song, another road
+function waySong() { lastNote = Math.max(1, ...chart.notes.map(n => n.at), ...chart.rolls.map(x => x.at + x.len), ...chart.solos.map(o => o.to - chart.beatUs)); WAY.key = ''; }   // another song, another road
 
 function wayStart() { Object.assign(WAY, { x: 0, last: null, gag: null, say: null, homeAt: null }); }
 /* who: the animal whose lane slipped; it is the one that falls */

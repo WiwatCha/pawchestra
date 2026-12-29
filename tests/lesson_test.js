@@ -7,8 +7,9 @@ const SIZES = { pc: [1920, 1080], phone: [390, 844, 1], small: [360, 640, 1], si
 const player = how => { const s = window.TAPS = { sloppy: false, down: [] }, send = (on, lane) => how.piano ? FAKE.send([on ? 0x90 : 0x80, [40, 50, 62, 80][lane], on ? 90 : 0]) : on ? press(lane, performance.now()) : letGo(lane, performance.now());
   setInterval(() => { const L = PAW.LES; if (!L || L.mode !== 'try' || !R || R.over || s.sloppy) return; const now = songAt(performance.now());
     for (const d of s.down) if (!d.up && now > d.to) { d.up = true; send(false, d.lane); } s.down = s.down.filter(d => !d.up);
-    if (R.wait) { if (!s.waited) { s.waited = true; const n = R.wait; setTimeout(() => { s.waited = false; send(true, n.lane); s.down.push({ lane: n.lane, to: n.at + (n.len || 60000) }); n.mine = true; }, 150); } return; }
-    if (R.paused) return; for (const n of R.round.state.notes) if (!n.grey && n.state === 'open' && !n.mine && n.id !== L.first.id && now >= n.at) { n.mine = true; send(true, n.lane); s.down.push({ lane: n.lane, to: n.at + (n.len || 60000) }); }
+    if (R.wait) { if (!s.waited) { s.waited = true; const n = R.wait; setTimeout(() => { s.waited = false; const lane = n.any ? L.L.toss[0][1] : n.lane; if (n.any) s.toss = 1; send(true, lane); s.down.push({ lane, to: n.at + (n.len || 60000) }); n.mine = true; }, 150); } return; }
+    if (R.paused) return; for (const n of R.round.state.notes) if (!n.grey && n.state === 'open' && !n.mine && !(L.first && n.id === L.first.id) && now >= n.at) { n.mine = true; send(true, n.lane); s.down.push({ lane: n.lane, to: n.at + (n.len || 60000) }); }
+    for (const x of L.L.toss || []) { const k = L.L.toss.indexOf(x); if (k === s.toss && now >= chart.us(x[0])) { s.toss++; send(true, x[1]); s.down.push({ lane: x[1], to: now + 60000 }); } }
     for (const x of R.round.state.rolls) if (now > x.at && now < x.at + x.len && x.count < x.need && now - (s.duck || 0) > 150000) { s.duck = now; send(true, 1); send(false, 1); } if (s.duck > now) s.duck = 0; }, 5); };
 const fake = () => { const input = { name: 'Test Piano', state: 'connected', onmidimessage: null }, access = { inputs: new Map([['a', input]]), onstatechange: null }; window.FAKE = { input, access, send: data => input.onmidimessage({ data: new Uint8Array(data), timeStamp: performance.now() }) }; navigator.requestMIDIAccess = async () => access; };
 (async () => {
@@ -42,16 +43,16 @@ const fake = () => { const input = { name: 'Test Piano', state: 'connected', onm
     await tap('#lessonNext'); assert.deepEqual(await page.evaluate(() => [document.body.dataset.page, PAW.LES, PAW.R]), ['menu', null, null]); assert.deepEqual(await page.evaluate(() => [PAW.song.id, PAW.chart.notes.length, PAW.diff]), before); await page.waitForFunction(() => V.menu, null, { timeout: 2000 });
   }, piano);
   const jobs = [
-    () => lessons('phone', ['line', 'dog', 'cat']), () => lessons('pc', ['pig', 'band', 'duck'], true), () => lessons('side', ['frog', 'owl', 'home']),
-    /* the very first song: four lessons, skipped, then the song at once and the notes wait as before */
+    () => lessons('phone', ['line', 'dog', 'cat']), () => lessons('pc', ['pig', 'band', 'duck'], true), () => lessons('side', ['frog', 'owl', 'home']), () => lessons('small', ['solo']),
+    /* the very first song begins at once, and its notes wait. A song with a new trick shows the lesson for it once */
     () => visit('first', 'small', { cfg: { all: true } }, async (page, tap, shot) => {
-      await tap('#go'); await page.waitForFunction(() => PAW.LES && PAW.LES.L); assert.equal(await page.evaluate(() => document.querySelectorAll('#lessonTabs button').length), 4); assert.equal(await page.textContent('#lessonOut'), 'เล่นเลย'); await shot('first');
-      await tap('#lessonOut'); await page.waitForFunction(() => PAW.R && !PAW.LES); assert.equal(await page.evaluate(() => PAW.chart.id), 'twinkle'); await page.waitForFunction(() => PAW.R.wait, null, { timeout: 15000 });
+      await tap('#go'); await page.waitForFunction(() => PAW.R); assert.equal(await page.evaluate(() => PAW.LES), null, 'a lesson before the first song'); await shot('first'); assert.equal(await page.evaluate(() => PAW.chart.id), 'twinkle'); await page.waitForFunction(() => PAW.R.wait, null, { timeout: 15000 });
+      await page.evaluate(() => { PAW.openMenu(); PAW.goWorld(1); }); await page.waitForFunction(() => PAW.song.world === 1); await tap('#go'); await page.waitForFunction(() => PAW.LES && PAW.LES.L); assert.ok(await page.evaluate(() => document.querySelector('#lessonOut').hidden), 'two buttons that do the same'); await tap('#lessonNext'); await page.waitForFunction(() => PAW.R && !PAW.LES);
       await page.evaluate(() => PAW.openMenu()); await tap('#go'); await page.waitForFunction(() => PAW.R, null, { timeout: 3000 }); assert.equal(await page.evaluate(() => PAW.LES), null, 'the lessons came twice');
     }),
     /* nobody taps after the first note: it says so and begins again. Two tries, then the hands once more. The window is left and comes back. Every key */
     () => visit('sloppy', 'laptop', KNOWN, async page => {
-      await page.keyboard.press('Tab'); await page.evaluate(() => { document.activeElement.blur(); }); await page.click('#toHow'); await page.waitForFunction(() => PAW.LES && PAW.LES.L && PAW.R && !PAW.R.over); assert.equal(await page.evaluate(() => document.querySelectorAll('#lessonTabs button').length), 9);
+      await page.keyboard.press('Tab'); await page.evaluate(() => { document.activeElement.blur(); }); await page.click('#toHow'); await page.waitForFunction(() => PAW.LES && PAW.LES.L && PAW.R && !PAW.R.over); assert.equal(await page.evaluate(() => document.querySelectorAll('#lessonTabs button').length), 10);
       await page.waitForFunction(() => songAt(performance.now()) > 0); await page.keyboard.press('KeyF'); await page.waitForFunction(() => PAW.LES.mode === 'try' && PAW.R.wait, null, { timeout: 9000 }); await page.keyboard.press('KeyJ'); assert.ok(await page.evaluate(() => !!PAW.R.wait), 'another lane let it go'); await page.keyboard.press('KeyF');
       await page.waitForFunction(() => PAW.LES.state === 'again', null, { timeout: 15000 }); await page.waitForFunction(() => PAW.LES.state === 'try' && PAW.LES.fails === 1, null, { timeout: 5000 });
       await page.evaluate(() => dispatchEvent(new Event('blur'))); assert.equal(await page.evaluate(() => PAW.LES.state), 'rest'); assert.equal(await page.evaluate(() => byKeys()), true); await page.waitForTimeout(300); await page.evaluate(() => dispatchEvent(new Event('focus'))); await page.waitForFunction(() => PAW.LES.state === 'try' && !PAW.R.over);

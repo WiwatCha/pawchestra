@@ -10,24 +10,26 @@ const LESSONS = [
   { id: 'cat', title: 'แมวหลับ อย่าเพิ่งแตะ', say: 'เห็นผ้าห่มสีม่วง หยุดแตะสองช่องกลาง รอจนผ้าห่มหมด', notes: [[0, 1], [1, 2], [2, 1], [8, 2], [9, 1], [10, 2]], nap: 1, cues: [[4, 7.4, 'พักก่อน', 1.5, 0.5], [7.4, 8.3, 'แตะต่อ!', 1.5, 0.5]] },
   { id: 'pig', title: 'หมูกินช้า กดค้างไว้', say: 'แตะแอปเปิลแล้วอย่าเพิ่งปล่อย จนกว่าหมูจะกินหมด', notes: [[0, 3, { hold: 3 }], [5, 3, { hold: 2 }]], cues: [[0.3, 2.7, 'กดค้างไว้', 2, 0.12], [2.9, 3.9, 'ปล่อยได้', 2, 0.12], [5.3, 6.8, 'กดค้างไว้', 2, 0.12]] },
   { id: 'band', title: 'เพื่อนเล่นให้ฟัง แล้วเราตอบ', say: 'ช่วงแถบทอง แตะให้ไฟติดครบ เพื่อนจะเข้าวง และคะแนนคูณเพิ่ม', notes: [[4, 1], [5, 2], [6, 1], [8, 1], [9, 2]], nap: 0, call: [[0, 1, 60], [1, 2, 64], [2, 1, 67]], faces: true, cues: [[-0.4, 2.8, 'ฟังก่อน', 0, 0.34], [2.9, 4.2, 'ตาเราตอบ!', 1.5, 0.62]] },
+  { id: 'solo', title: 'โยนโน้ตขึ้นไป แล้วรับคืน', say: 'ช่องว่างเมื่อไร แตะช่องไหนก็ได้ เพื่อนเล่นตาม แล้วโน้ตของเราจะตกลงมา', notes: [], toss: [[0, 1], [1, 2], [2, 0], [3, 3]], faces: true, cues: [[-1.6, -0.2, 'ช่องว่างแล้ว', 1.5, 0.5], [4.1, 7, 'เพื่อนเล่นตาม', 1.5, 0.75], [7.1, 8.4, 'รับ!', 1.5, 0.3]] },
   { id: 'duck', title: 'เป็ดข้ามถนน แตะรัวๆ', say: 'เห็นทางม้าลาย แตะสองช่องกลาง|ให้เร็วที่สุด จนลูกเป็ดข้ามครบ', notes: [[0, 1], [1, 2]], roll: [3, 4, 8], cues: [[2.2, 6.6, 'รัวเลย!', 1.5, 0.76]] },
   { id: 'frog', title: 'กบพาปลาย้ายช่อง', say: 'ปลาจะกระโดดไปลงช่องที่มีใบบัว แตะช่องนั้น', notes: [[0, 2, { from: 1 }], [2, 1, { from: 2 }], [4, 2, { from: 1 }], [6, 1, { from: 2 }]], cues: [[-2.4, -0.9, 'มองใบบัว', 2, 0.68]] },
   { id: 'owl', title: 'นกฮูกปิดไฟ', say: 'โน้ตหายไปกลางทาง ไม่ต้องตกใจ แตะตามจังหวะเดิม', notes: [[0, 1], [1, 2], [2, 1], [3, 2], [4, 1], [5, 2]], dark: [2, 6], cues: [[1.2, 5, 'นับในใจ แล้วแตะ', 1.5, 0.45]] },
   { id: 'home', title: 'พาทั้งวงกลับบ้าน', say: 'แตะถูก 8 ใน 10 ขึ้นไป ถึงบ้านและได้ดาว ถ้าพลาดจะถอยหลัง', notes: [[0, 1], [1, 2], [2, 0], [3, 1, { skip: true }], [5, 2], [6, 1], [7, 0], [8, 2]], road: true, cues: [] }
 ];
-const BASICS = ['line', 'cat', 'pig', 'band'], LESSON_TONES = [67, 64, 65, 67, 72, 71, 67, 64];
+const LESSON_TONES = [67, 64, 65, 67, 72, 71, 67, 64];
 function lessonChart(L) {
-  const last = Math.max(...L.notes.map(([b, , o]) => b + (o && o.hold || 0)), ...(L.roll ? [L.roll[0] + L.roll[1]] : [])), bars = Math.floor(last / 4) + 2, clock = clockOf(92, 4, bars), us = clock.us;
+  const last = Math.max(...L.notes.map(([b, , o]) => b + (o && o.hold || 0)), ...(L.toss ? [11] : []), ...(L.roll ? [L.roll[0] + L.roll[1]] : [])), bars = Math.floor(last / 4) + 2, clock = clockOf(92, 4, bars), us = clock.us;
   const roots = [0, 5, 7, 0], chords = Array.from({ length: bars }, (_, i) => ({ root: roots[i % 4], kind: '', beat: i * 4, beats: 4 })), put = (beat, lane, more) => ({ bar: Math.floor(beat / 4), beat, at: us(beat), len: 0, lane, ...more });
   const notes = L.notes.map(([beat, lane, o = {}], i) => put(beat, lane, { tone: lane === 3 ? 36 + roots[Math.floor(beat / 4) % 4] : LESSON_TONES[i % 8], ...(o.hold ? { hold: true, len: us(beat + o.hold) - us(beat) } : {}), ...(o.from != null ? { hop: o.from } : {}), skip: !!o.skip }));
-  const asked = L.call || [], x = { clock, N: 4, bars, naps: L.nap == null ? [] : [L.nap], chords, tune: asked.map(([beat, , tone]) => ({ beat, bar: L.nap, tone, beats: 1 })) };
+  const asked = L.call || [], solos = L.toss ? [{ bar: 0, len: 1, end: 3, step: 0.5, slots: 8, cap: 8, start: 0, stop: us(4), from: us(8), to: us(12) }] : [], x = { solos, clock, N: 4, bars, naps: L.nap == null ? [] : [L.nap], chords, tune: asked.map(([beat, , tone]) => ({ beat, bar: L.nap, tone, beats: 1 })) };
   return wrap(x, { notes: [...notes, ...asked.map(([beat, lane, tone]) => put(beat, lane, { tone, grey: true }))], soft: [], rolls: L.roll ? [{ at: us(L.roll[0]), len: us(L.roll[0] + L.roll[1]) - us(L.roll[0]), need: L.roll[2], tones: [72, 74, 76, 79, 84] }] : [] },
     { id: 'lesson', diff: 1, look: 2000000, groove: 'lullaby', order: [3, 0, 1, 2], dark: L.dark ? [{ start: us(L.dark[0]), end: us(L.dark[1]) }] : [], ...(L.call ? {} : { calls: [] }) });
 }
 /* what the two hands do: [{ at, to, lane }] */
-function lessonActs(chart) {
+function lessonActs(chart, L) {
   const taps = chart.notes.filter(n => !n.grey && !n.skip).map(n => ({ at: n.at, to: n.hold ? n.at + n.len : n.at + 90000, lane: n.lane, hold: !!n.hold }));
   for (const x of chart.rolls) for (let i = 0; i < x.need; i++) { const at = x.at + Math.round(x.len * 0.86 * i / x.need); taps.push({ at, to: at + 80000, lane: 1 + i % 2 }); }
+  for (const [beat, lane] of L.toss || []) for (const b of [beat, beat + 8]) taps.push({ at: chart.us(b), to: chart.us(b) + 90000, lane });
   return taps.sort((a, b) => a.at - b.at);
 }
 /* did the player get it? A tap or two may go wrong */
@@ -45,12 +47,12 @@ function lessonIcon(p, id) {
   p.imageSmoothingEnabled = false; const mid = (pic, z = 1) => p.drawImage(pic, Math.round(24 - pic.width * z / 2), Math.round(24 - pic.height * z / 2), pic.width * z, pic.height * z);
   if (id === 'line') { p.fillStyle = COLOR[0]; p.fillRect(4, 32, 40, 4); const t = treat(1); p.drawImage(t, 24 - t.width, 32 - t.height * 2, t.width * 2, t.height * 2); }
   else if (id === 'dog') drawPet(p, 0, 0, 0, 2, 1, ''); else if (id === 'cat') drawPet(p, 6, 0, 0, -2, 1, ''); else if (id === 'pig') drawPet(p, 4, 0, 0, 1, 1, '');
-  else if (id === 'duck') mid(ducklingPic(0), 2); else if (id === 'home') mid(housePic(1)); else mid(guestPic(id === 'band' ? 'bear' : id, 0));
+  else if (id === 'duck') mid(ducklingPic(0), 2); else if (id === 'home') mid(housePic(1)); else if (id === 'solo') mid(soloPic(), 3); else mid(guestPic(id === 'band' ? 'bear' : id, 0));
 }
 function lessonGo(i) {
   if (!LES) return; if (i >= LES.list.length) return lessonOut(); const L = LES.list[LES.i = Math.max(0, i)]; LES.fails = 0;
   phrases($('lessonTitle'), L.title); phrases($('lessonSay'), L.say); $('lesson').dataset.id = L.id; lessonTabs();
-  $('lessonNext').textContent = LES.i < LES.list.length - 1 ? 'ต่อไป' : LES.then ? 'เริ่มเล่น' : 'จบแล้ว'; lessonPlay('watch');
+  $('lessonNext').textContent = LES.i < LES.list.length - 1 ? 'ต่อไป' : LES.then ? 'เริ่มเล่น' : 'จบแล้ว'; $('lessonOut').hidden = LES.then && LES.i === LES.list.length - 1; /* the two would do the same */ lessonPlay('watch');
 }
 function lessonTabs() { [...$('lessonTabs').children].forEach((b, i) => { b.className = (i === LES.i ? 'on ' : '') + (LES.done.has(LES.list[i].id) ? 'done' : ''); b.setAttribute('aria-current', i === LES.i ? 'step' : 'false'); }); }
 function lessonSays(state) { LES.state = state; $('lesson').dataset.state = state; $('lessonTurn').textContent = { watch: 'ดูก่อน', try: 'ตาเราแล้ว', ok: 'เก่งมาก!', again: 'เกือบแล้ว ลองอีกที', rest: 'แตะเพื่อดูต่อ' }[state]; }
@@ -59,9 +61,9 @@ async function lessonPlay(mode) {
   const ready = await Sound.unlock(); if (LES !== mine || mine.turn !== turn) return; if (!ready) return lessonRest();
   const L = mine.list[mine.i]; fingers.clear(); keysDown.clear(); Sound.stop(0.05); Sound.newBus(); Sound.wet(0.14);
   useChart({ id: 'lesson-' + L.id, look: 'lantern' }, lessonChart(L), 1); lessonSays(mode); resize();
-  const count = 2, t0 = Sound.now() + 0.45 + count * chart.beatUs / 1e6, played = chart.notes.filter(n => !n.grey); mine.L = L; mine.acts = lessonActs(chart); mine.taps = [...mine.acts]; mine.downs = []; mine.first = played[0];
-  mine.last = Math.max(...played.map(n => n.at + n.len), ...chart.rolls.map(x => x.at + x.len), ...chart.calls.map(c => c.to - chart.beatUs)) + (L.road ? 1900000 : 750000);
-  R = newRound(t0, Math.min(played[0].at, 0)); wayStart(); planBand(count, 0); planTaps();
+  const count = 2, t0 = Sound.now() + 0.45 + count * chart.beatUs / 1e6, played = chart.notes.filter(n => !n.grey); mine.L = L; mine.acts = lessonActs(chart, L); mine.taps = [...mine.acts]; mine.downs = []; mine.first = played[0];
+  mine.last = Math.max(...chart.solos.map(o => o.to - chart.beatUs), ...played.map(n => n.at + n.len), ...chart.rolls.map(x => x.at + x.len), ...chart.calls.map(c => c.to - chart.beatUs)) + (L.road ? 1900000 : 750000);
+  R = newRound(t0, 0); wayStart(); planBand(count, 0); planTaps();
 }
 /* the window lost the eye: the lesson begins again when the player is back */
 function lessonRest() { if (!LES || LES.state === 'rest') return; LES.turn++; clearTimeout(LES.timer); if (R) R.over = true; LES.wasOk = LES.state === 'ok'; if (Sound.ctx) Sound.stop(0.05); lessonSays('rest'); }
@@ -75,7 +77,7 @@ function lessonOut() { const then = LES && LES.then; lessonClose(); then ? start
 
 /* ---------- while it runs ---------- */
 const watching = () => !!LES && LES.mode === 'watch';
-const lessonWaits = n => LES.mode === 'try' && n.id === LES.first.id;
+const lessonWaits = n => LES.mode === 'try' && !!LES.first && n.id === LES.first.id;
 /* called every frame, before the rules get to know the time */
 function lessonStep(now) {
   if (!watching()) return;
@@ -117,12 +119,12 @@ function drawHand(x, y, down, a, left) {
 /* one hand for the two lanes on the left, one for the right */
 function drawHands(now) {
   const y = V.padTop - 8 + V.pad * 0.3;
-  if (R.wait) { const t = performance.now() / 520 % 1; return drawHand(mid(R.wait.lane) + V.lane * (R.wait.lane < 2 ? -0.1 : 0.1), y + V.pad * 0.16, calm.matches ? 1 : t < 0.4 ? smooth(t / 0.16) : 1 - smooth((t - 0.4) / 0.3), 1, R.wait.lane < 2); }
+  if (R.wait) { const t = performance.now() / 520 % 1; if (R.wait.any) return drawHand(mid(1) + V.lane * -0.1, y + V.pad * 0.16, calm.matches ? 1 : t < 0.4 ? smooth(t / 0.16) : 1 - smooth((t - 0.4) / 0.3), 1, true); return drawHand(mid(R.wait.lane) + V.lane * (R.wait.lane < 2 ? -0.1 : 0.1), y + V.pad * 0.16, calm.matches ? 1 : t < 0.4 ? smooth(t / 0.16) : 1 - smooth((t - 0.4) / 0.3), 1, R.wait.lane < 2); }
   if (!watching()) return;
   for (const side of [0, 1]) {
     const list = LES.taps.filter(a => (a.lane > 1) === !!side), next = list.find(a => a.to > now), last = list.filter(a => a.to <= now).pop(); if (!next && !last) continue;
     const near = Math.max(next ? smooth((next.at - now < 0 ? 1 : 1 - (next.at - now - 1300000) / 400000)) : 0, last ? 1 - smooth((now - last.to - 350000) / 300000) : 0); if (near <= 0) continue;
-    const from = last || next, to = next || last, u = last && next ? smooth((now - last.to - 60000) / Math.max(1, Math.min(320000, next.at - last.to - 120000))) : 1, x = mid(from.lane) + (mid(to.lane) - mid(from.lane)) * u + V.lane * (side ? 0.12 : -0.12);
+    const from = last || next, to = next || last, u = last && next ? smooth((now - last.to - 60000) / Math.max(1, Math.min(320000, next.at - last.to - 120000))) : 1, x = mid(from.lane) + (mid(to.lane) - mid(from.lane)) * u + V.lane * (side ? 0.12 - 0.22 * smooth((mid(from.lane) + (mid(to.lane) - mid(from.lane)) * u - mid(2)) / V.lane) : -0.12);   // over the last lane it stays on the screen
     const press = next ? smooth(1 - (next.at - now) / 130000) : 0, lift = last ? 1 - smooth((now - last.to) / 130000) : 0; drawHand(x, y, Math.max(press, lift), near, !side);
   }
 }
@@ -138,8 +140,8 @@ function drawLesson(now, S) {
   if (V.face) { g.save(); g.beginPath(); g.rect(V.x, V.top - 45 * V.face - 6, V.w, 45 * V.face + 8); g.clip(); drawFaces(now, S); g.restore(); }
   g.save(); g.beginPath(); g.rect(V.x, V.top, V.w, V.floor - V.top); g.clip();
   for (const nap of S.naps) if (nap.start < now + LOOK && nap.end > now && nap.state !== 'woken') drawBlanket(nap, now);
-  drawAnswer(now, S); drawOwlDark(now); for (const x of S.rolls) if (x.at < now + LOOK && x.at + x.len > now) drawCrossing(x, now);
-  drawLine(now, S); g.save(); g.beginPath(); g.rect(V.x, V.top, V.w, V.padTop - V.top + 14); g.clip(); for (const n of S.notes) if (n.at < now + LOOK * 1.1 && n.at + n.len > now - 400000) drawNote(n, now); g.restore();
+  drawAnswer(now, S); drawSolo(now, S); drawOwlDark(now); for (const x of S.rolls) if (x.at < now + LOOK && x.at + x.len > now) drawCrossing(x, now);
+  drawLine(now, S); g.save(); g.beginPath(); g.rect(V.x, V.top, V.w, V.padTop - V.top + 14); g.clip(); for (const n of S.notes) if (n.at < now + LOOK * 1.1 && n.at + n.len > now - (n.grey ? 1400000 : 400000)) drawNote(n, now); drawTossed(now, S); g.restore();
   drawPads(now, S); drawFx(now); drawAnimals(now, S); drawRunners(now, S); if (R.wait) drawWait(); drawWords(now); g.restore();
   drawHands(now); drawLamps(now, S);
   const lead = watching() && L.cues.some(c => c[0] < -1);   // words that belong to the first note stand in for ดูก่อน

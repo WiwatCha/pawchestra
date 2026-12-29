@@ -76,7 +76,10 @@ const askedIn = bar => chart.asked.filter(n => n.bar === bar);
 const hopOn = (note, big) => ({ t: note.since * Math.max(1, MOVES.JUMP / Math.max(0.1, note.since + note.until)), big: big * Math.min(1, (note.since + note.until) / MOVES.JUMP) });
 /* what the stage is doing for guest i at this moment */
 function guestNow(i, now, S) {
-  const on = R.on[i], c = R.round.asking(), here = !on && c && castAt(c.who) === i && c.state === 'answering', h = R.hops[i], t = h ? (now - h.at) / BEAT : 99;   // here: it asked, and now it listens from its place
+  const on = R.on[i], c = R.round.asking(), here = !on && c && castAt(c.who) === i && (c.solo || c.state === 'answering'), h = R.hops[i], t = h ? (now - h.at) / BEAT : 99;   // here: it asked, and now it listens from its place
+  if (here && c.solo && c.state === 'calling') {   // first it listens, then it plays what it heard
+    const own = now < c.stop ? [] : c.notes.map(n => ({ at: chart.us(n.beat - chart.beats) })); return { on: smooth((now - c.start + 100000) / 260000), lit: 0, fresh: 0, how: { act: own.length && c.solo.len === 1 ? 'play' : 'watch', note: own.length ? noteAt(own, now, BEAT) : undefined, jump: h && { ...h, t } } };
+  }
   if (here) {   // every right tap makes it hop with hope, a slip gives it a fright
     return { on: smooth((now - c.from) / 260000), lit: 0, fresh: 0, how: { act: R.lampBy < 0 && now - R.lamp < BEAT ? 'fear' : 'watch', jump: h && { ...h, t } } };
   }
@@ -113,7 +116,8 @@ function drawEdges(now, S) {
 /* the lamps along the front of the stage: how many right taps the guest still waits for, or how many ducks are still to cross */
 function lampsNow(now, S) {
   const x = S.rolls.find(x => now > x.at - BEAT * 2 && now < x.at + x.len + 400000); if (x) return { need: x.need, lit: Math.min(x.count, x.need), show: Math.min(smooth((now - x.at + BEAT * 2) / 250000), smooth((x.at + x.len + 400000 - now) / 250000)), pop: R.runners.length ? R.runners[R.runners.length - 1].at : -1e12, up: true, full: x.count >= x.need };
-  const c = R.round.asking(); if (c) return { need: c.need, lit: c.lit, show: smooth((now - c.nap.start) / 250000), pop: R.lamp, up: R.lampBy > 0, wave: c.state === 'answering' ? (now - c.from) / 700000 : 2 };
+  const c = R.round.asking(); if (c && c.solo && c.need === 99) return { need: Math.max(1, c.notes.length), lit: c.notes.length, show: c.notes.length ? 1 : 0, pop: R.tossAt, up: true };   // one lamp for every note that was thrown: so many will come back
+  if (c) return { need: c.need, lit: c.lit, show: smooth((now - (c.solo ? c.stop - 250000 : c.start)) / 250000), pop: R.lamp, up: R.lampBy > 0, wave: c.state === 'answering' ? (now - c.from) / 700000 : 2 };
   const d = R.done, t = d && now - d.at; if (!d || t > 1100000) return null; const won = d.call.state === 'joined'; return { need: d.call.need, lit: d.call.lit, show: 1 - smooth((t - (won ? 700000 : 200000)) / 300000), pop: d.at, up: won, full: won };
 }
 const lampR = () => Math.round(Math.max(6, Math.min(V.lane * 0.085, 13)));
@@ -134,22 +138,24 @@ function drawLamps(now, S) {
 const answering = n => R.round.state.calls.some(c => c.bar === n.asked && c.state !== 'left');
 function drawAnswer(now, S) {
   for (const c of S.calls) {
-    if (c.state === 'left' || c.from > now + LOOK || c.to < now) continue; const y0 = Math.max(V.top, yAt(c.to, now)), y1 = Math.min(V.line, yAt(c.from, now)); if (y1 <= y0) continue;
+    if (c.state === 'left' || c.solo && c.need === 99 && c.solo.len === 1 && now < c.start || c.from > now + LOOK || c.to < now) continue; const y0 = Math.max(V.top, yAt(c.to, now)), y1 = Math.min(V.line, yAt(c.from, now)); if (y1 <= y0) continue;
     g.fillStyle = '#ffd76a14'; g.fillRect(V.x, y0, V.w, y1 - y0); g.fillStyle = '#ffd76acc'; const w = Math.max(3, Math.round(V.lane * 0.035)); g.fillRect(V.x, y0, w, y1 - y0); g.fillRect(V.x + V.w - w, y0, w, y1 - y0);
   }
 }
-/* what the guest plays: small notes in its own colour, nothing like something to tap. The dog's paw is on the ones it brings */
+/* What the guest plays: small notes in its own colour that fly up from the line when they are heard. Whatever comes down is there to be tapped, whatever goes up is not.
+   The dog's paw is on the ones it brings */
 const inked = (r, color, at) => { for (const [x, y, w, h] of at) r('#160c26', x - 1, y - 1, w + 2, h + 2); for (const [x, y, w, h] of at) r(color, x, y, w, h); };
 const askedPic = color => pix('asked' + color, 14, 15, r => { inked(r, color, [[4, 1, 9, 3], [4, 4, 2, 7], [11, 4, 2, 6], [1, 10, 5, 4], [8, 9, 5, 4]]); r('#ffffffaa', 5, 2, 6, 1); r('#ffffffaa', 2, 11, 2, 1); r('#ffffffaa', 9, 10, 2, 1); });
 const pawPic = () => pix('paw', 11, 10, r => inked(r, '#ffb454', [[1, 3, 2, 2], [3, 1, 2, 2], [6, 1, 2, 2], [8, 3, 2, 2], [3, 5, 5, 3], [4, 4, 3, 5]]));
 function drawAsked(n, now) {
-  if (n.at < now) return; const S = R.round.state, c = S.calls.find(c => c.bar === n.bar), who = c ? castAt(c.who < 0 ? S.level : c.who) : 9, nap = S.naps.find(x => x.bar === n.bar); if (nap && nap.state === 'woken' && !c) return;
-  const p = askedPic(who < 4 ? CAST[who].color : c ? FX.GOLD : '#a7a0bd'), z = Math.max(1, Math.round(V.treatZoom * 0.8 * V.d)) / V.d, x = mid(n.lane), y = yAt(n.at, now); g.globalAlpha = 0.9; g.drawImage(p, x - p.width * z / 2, y - p.height * z / 2, p.width * z, p.height * z);
-  if (n.filled) { const q = pawPic(); g.globalAlpha = 1; g.drawImage(q, x + p.width * z * 0.25, y - p.height * z * 0.75, q.width * z, q.height * z); } g.globalAlpha = 1;
+  if (n.at > now) return; const S = R.round.state, c = S.calls.find(c => c.bar === n.bar), who = c ? castAt(c.who < 0 ? S.level : c.who) : 9, nap = S.naps.find(x => x.bar === n.bar); if (nap && nap.state === 'woken' && !c) return;
+  const p = askedPic(who < 4 ? CAST[who].color : c ? FX.GOLD : '#a7a0bd'), z = Math.max(1, Math.round(V.treatZoom * 0.8 * V.d)) / V.d, x = mid(n.lane), u = (now - n.at) / Math.min(LOOK * 0.5, 900000), y = V.line - (V.line - V.top) * 0.42 * (calm.matches ? 0.5 : 1 - (1 - u) ** 1.6), a = Math.min(1, u * 10, (1 - u) * 2.4); if (u >= 1) return; g.globalAlpha = a; g.drawImage(p, x - p.width * z / 2, y - p.height * z / 2, p.width * z, p.height * z);
+  if (n.filled) { const q = pawPic(); g.globalAlpha = a; g.drawImage(q, x + p.width * z * 0.25, y - p.height * z * 0.75, q.width * z, q.height * z); } g.globalAlpha = 1;
 }
 /* a new player's first note stands on the line: its pad calls for the tap */
 function drawWait() {
-  const n = R.wait, x = mid(n.lane), t = performance.now() / 1000, q = calm.matches ? 0.5 : Math.abs(Math.sin(t * 4)), col = COLOR[animalOf(n.lane)], h = V.pad - 16, size = Math.min(40, V.lane * 0.3);
+  const n = R.wait; if (n.any) { for (const lane of [0, 1, 2, 3]) { R.wait = { ...n, any: false, lane }; drawWait(); } R.wait = n; return; }
+  const x = mid(n.lane), t = performance.now() / 1000, q = calm.matches ? 0.5 : Math.abs(Math.sin(t * 4)), col = COLOR[animalOf(n.lane)], h = V.pad - 16, size = Math.min(40, V.lane * 0.3);
   g.globalAlpha = 0.25 + 0.45 * q; g.fillStyle = col; g.beginPath(); g.roundRect(x - V.lane / 2 + 5, V.padTop, V.lane - 10, h, 18); g.fill(); g.globalAlpha = 1; g.strokeStyle = INK; g.lineWidth = 3 + 2 * q; g.stroke();
   const keys = byKeys(), text = keys ? 'DFJK'[n.lane] : 'แตะ!', y = V.padTop + 6 + size * 0.6 + q * 5; g.font = `700 ${size * (keys ? 1.3 : 1)}px Bai,sans-serif`; g.lineJoin = 'round'; g.lineWidth = size * 0.24; g.strokeStyle = '#190c28'; g.strokeText(text, x, y); g.fillStyle = INK; g.fillText(text, x, y);
 }
@@ -157,7 +163,7 @@ function drawWait() {
 function stageEvent(e, now) {
   if (e.type === 'level') {
     const k = e.level - 1, i = castAt(k), full = e.level === 4; R.on[i] = true; R.joined[i] = now; hopGuest(i, now, 1.2, true); bandCheers(now, 0.8); R.done = { call: e.call, at: now };
-    if (chart.clip) Sound.opened(e.level);
+    if (chart.clip) Sound.opened(e.level); if (e.call.solo) soloKeep(e.call, now);
     R.most = e.level; R.fullAt = e.level === 4 ? Math.ceil(chart.beat(now)) : null;
     tell(full ? CAST[i].last : CAST[i].join, i, full ? 4 : 3); Sound.asBand(() => { bandJoin(i, full, chart, now, Sound.now() + 0.02); Sound.sample('crowd', ['clapfew', 'clapfew', 'clapmany', 'cheer1'][k], Sound.now() + 0.05, [0.14, 0.17, 0.17, 0.2][k]); });
     for (let l = 0; l < 4; l++) { show('party', l, now); if (l < 3) jump(l, now, 1.1, true); }

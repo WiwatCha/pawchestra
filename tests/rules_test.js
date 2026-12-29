@@ -1,6 +1,7 @@
 const assert = require('assert'), { test } = require('node:test');
 const { RULES, createRound } = require('../rules.js'), { SONGS, buildChart } = require('../songs.js');
-const chart = buildChart(), BEAT = chart.beatUs, BAR = chart.barUs;
+const { playAll } = require('./player.js');
+const chart = buildChart('first', 1, { solos: false }), BEAT = chart.beatUs, BAR = chart.barUs;
 /* plays the whole song: off(note) = µs late, or null to leave it out; keep(note) = share of a held note */
 function play(off = () => 0, { extra = [], keep = () => 1 } = {}) {
   const r = createRound(chart), acts = extra.map(([lane, us]) => ({ us, go: () => r.press(lane, us) }));
@@ -100,9 +101,9 @@ test('ten right taps in a row are worth a little more', () => {
 });
 
 /* ---------- call and answer ---------- */
-test('a clean round: every guest asks once and stays, all four before two thirds of the song are over, and the fifth call is for the whole band', () => {
-  for (const id of ['twinkle', 'jingle', 'cancan', 'tell']) { const c = buildChart(id), r = createRound(c), seen = []; for (const n of c.notes) { if (n.grey) continue; r.advance(n.at); r.press(n.lane, n.at); if (n.hold) { } for (const e of r.drain()) if (e.type === 'level' || e.type === 'encore') seen.push([e.type, e.level, n.at / c.endUs]); }
-    assert.deepEqual(seen.map(e => e[0] + (e[1] || '')), ['level1', 'level2', 'level3', 'level4', 'encore'], id); assert.ok(seen[3][2] < 0.8, `${id} ${seen[3][2]}`); }
+test('a clean round: every call is won, all four guests are in before the last sixth of the song are over, and a fifth call is for the whole band', () => {
+  for (const x of SONGS) { const c = buildChart(x.id), seen = []; playAll(createRound, c, { each: (e, us) => { if (e.type === 'level' || e.type === 'encore') seen.push([e.type, e.level, us / c.endUs]); } });
+    const five = c.naps.length + c.solos.length > 4; assert.deepEqual(seen.map(e => e[0] + (e[1] || '')), ['level1', 'level2', 'level3', 'level4', ...(five ? ['encore'] : [])], x.id); assert.ok(seen[3][2] < (five ? 0.83 : 0.95), `${x.id} ${seen[3][2]}`); }
 });
 test('every musician on stage makes a note worth one time more', () => {
   const x = play(), last = x.r.state.notes.filter(n => n.lane === 0 && n.grade).pop(); assert.equal(last.points, 500);
@@ -111,22 +112,22 @@ test('every musician on stage makes a note worth one time more', () => {
 test('missing three notes in ten still brings musicians on stage, on every song and difficulty; missing six in ten seldom does', () => {
   let none = 0, sum = 0, poor = 0, k = 0; for (const s of SONGS) for (const diff of [0, 1, 2]) for (let seed = 1; seed <= 8; seed++) {
     let q = seed * 7919 + diff; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) rnd();
-    const c = buildChart(s.id, diff), run = p => { const r = createRound(c); for (const n of c.notes) { if (n.grey) continue; r.advance(n.at); if (rnd() > p) r.press(n.lane, n.at); } r.advance(c.endUs + 1e6); return r.result().level; }; const a = run(0.3), b = run(0.62); if (!a) none++; sum += a; poor += b; k++;
+    const c = buildChart(s.id, diff, { solos: false }), run = p => { const r = createRound(c); for (const n of c.notes) { if (n.grey) continue; r.advance(n.at); if (rnd() > p) r.press(n.lane, n.at); } r.advance(c.endUs + 1e6); return r.result().level; }; const a = run(0.3), b = run(0.62); if (!a) none++; sum += a; poor += b; k++;
   } assert.ok(none / k < 0.03, `${none} of ${k} rounds without a guest`); assert.ok(sum / k > 2.5, String(sum / k)); assert.ok(poor / k < 1.6, String(poor / k));
 });
 test('the dog lights one lamp at most before the answer, a wrong tap puts one out, an unanswered guest leaves and comes back', () => {
-  for (const id of ['twinkle', 'jacques', 'tell']) { const c = buildChart(id), r = createRound(c), k = r.state.calls[0]; for (const n of c.notes) if (n.lane === 0 && n.at < k.from) { r.advance(n.at); r.press(0, n.at); } r.advance(k.from + 1000); r.advance(k.from + 2000); assert.equal(k.state, 'answering', id); assert.equal(k.lit, 1, id);
+  for (const id of ['twinkle', 'jacques', 'tell']) { const c = buildChart(id, 1, { solos: false }), r = createRound(c), k = r.state.calls[0]; for (const n of c.notes) if (n.lane === 0 && n.at < k.from) { r.advance(n.at); r.press(0, n.at); } r.advance(k.from + 1000); r.advance(k.from + 2000); assert.equal(k.state, 'answering', id); assert.equal(k.lit, 1, id);
     let t = k.from + 1000; while (c.notes.some(n => n.lane === 3 && Math.abs(n.at - t) < 460000)) t += 50000; r.press(3, t); assert.equal(k.lit, 0);
     r.advance(k.to + 400000); r.advance(k.to + 420000); assert.equal(k.state, 'left'); assert.equal(r.state.level, 0); const second = r.state.calls[1]; r.advance(c.barAt[second.bar] + 1); assert.equal(second.who, 0); }
 });
 test('the whole band wants every note, with one to spare when the dog has helped', () => {
-  const c = buildChart('tell'), go = skip => { const r = createRound(c), k = r.state.calls[4], left = new Set(k.notes.slice(2, 2 + skip).map(n => n.id)); for (const n of c.notes) if (!n.grey && !left.has(n.id)) { r.advance(n.at); r.press(n.lane, n.at); } r.advance(c.endUs + 1e6); return r.result(); };
+  const c = buildChart('tell', 1, { solos: false }), go = skip => { const r = createRound(c), k = r.state.calls[4], left = new Set(k.notes.slice(2, 2 + skip).map(n => n.id)); for (const n of c.notes) if (!n.grey && !left.has(n.id)) { r.advance(n.at); r.press(n.lane, n.at); } r.advance(c.endUs + 1e6); return r.result(); };
   assert.equal(go(0).answered, 5); assert.equal(go(0).level, 4); assert.equal(go(1).answered, 5); assert.equal(go(2).answered, 4); assert.equal(go(2).level, 4);
 });
 test('drumming on for a moment after the ducks does not wake the cat', () => {
   let some = 0; for (const s of SONGS) for (const d of [0, 1, 2]) { const c = buildChart(s.id, d); for (const x of c.rolls) { const nap = c.naps.find(b => b === x.bar + 1); if (nap == null) continue; some++; const r = createRound(c); r.advance(x.at + x.len + 1000); assert.equal(r.press(1, x.at + x.len + 390000).kind, 'free'); assert.equal(r.press(2, x.at + x.len + 700000).kind, 'woken'); } } assert.ok(some > 10, String(some));
 });
-test('a good answer can be finished before its last note, on every song', () => { for (const s of SONGS) for (const d of [0, 1, 2]) for (const k of createRound(buildChart(s.id, d)).state.calls) assert.ok(k.need < k.notes.length && k.need >= 2, `${s.id} ${d}`); });
+test('a good answer can be finished before its last note, on every song', () => { for (const s of SONGS) for (const d of [0, 1, 2]) for (const k of createRound(buildChart(s.id, d)).state.calls) if (!k.solo) assert.ok(k.need < k.notes.length && k.need >= 2, `${s.id} ${d}`); });
 /* ---------- the ducks ---------- */
 const duck = buildChart('jingle'), roll = duck.rolls[0];
 test('ducks: either middle lane counts, a full flock pays once, more taps do no harm', () => {
@@ -137,7 +138,7 @@ test('ducks: either middle lane counts, a full flock pays once, more taps do no 
 });
 test('ducks: the dog and the pig are not ducks, and doing nothing costs nothing', () => {
   const r = createRound(duck); assert.notEqual(r.press(0, roll.at + 1000).kind, 'duck'); assert.notEqual(r.press(3, roll.at + 1000).kind, 'duck');
-  const q = createRound({ ...duck, notes: [], naps: [] }); q.advance(duck.endUs); assert.equal(q.state.score, 0); assert.equal(q.result().ducks, 0); assert.ok(!q.drain().some(e => e.type === 'miss'));
+  const q = createRound({ ...duck, notes: [], naps: [], solos: [] }); q.advance(duck.endUs); assert.equal(q.state.score, 0); assert.equal(q.result().ducks, 0); assert.ok(!q.drain().some(e => e.type === 'miss'));
 });
 test('ducks: a note just before the crossing is still that note', () => {
   for (const s of ['jingle', 'birthday', 'cancan', 'tell']) for (const d of [0, 1, 2]) { const c = buildChart(s, d); for (const x of c.rolls) { const n = c.notes.filter(n => !n.grey && (n.lane === 1 || n.lane === 2) && n.at < x.at).pop(); if (!n || x.at - n.at > 350000) continue; const r = createRound(c), hit = r.press(n.lane, Math.max(n.at, x.at - 100000)); assert.ok(x.at - 100000 - n.at > RULES.WINDOW.good || hit.kind === 'hit', `${s} ${d}`); } }
@@ -159,4 +160,31 @@ test('tapping along counts once, only in its own lane and only when the dog brou
   const a = start(), score = a.state.score; assert.equal(a.press(g.lane, g.at - 50000).kind, 'along'); assert.equal(a.state.score, score); assert.equal(a.press(g.lane, g.at).kind, 'woken');
   assert.equal(start().press(other, g.at).kind, 'woken'); assert.equal(start().press(g.lane, g.at + 210001).kind, 'woken');
   assert.equal(createRound(chart).press(g.lane, g.at).kind, 'woken');
+});
+
+/* ---------- throw and catch ---------- */
+const song = buildChart('twinkle'), solo = song.solos[0], at = slot => song.us(solo.bar * song.beats + slot * solo.step), begin = c => { const r = createRound(c), t = c.solos[0].start; for (const n of c.notes) if (!n.grey && n.at < t) { r.advance(n.at); r.press(n.lane, n.at); if (n.hold) r.release(3, n.at + n.len); } r.advance(t); r.drain(); return r; };
+test('a tap in a solo throws a note that comes down in the same lane, exactly two bars later', () => {
+  const r = begin(song); for (const [lane, slot] of [[0, 0], [2, 3], [3, 6]]) { const x = r.press(lane, at(slot) + 40000); assert.equal(x.kind, 'throw'); assert.equal(x.note.lane, lane); assert.equal(x.note.at, song.us((solo.bar + 2) * song.beats + slot * solo.step)); assert.ok(!x.note.hold); }
+  const list = r.state.notes.map(n => n.at); assert.deepEqual(list, [...list].sort((a, b) => a - b)); assert.equal(r.state.combo, r.state.best);
+});
+test('one note for one lane and moment, two paws at most, and not more than the guest can carry', () => {
+  const r = begin(song); assert.ok(r.press(1, at(0)).note); assert.equal(r.press(1, at(0) + 5000).note, null); assert.ok(r.press(2, at(0)).note); assert.equal(r.press(3, at(0)).note, null);
+  for (let k = 1; k < 8; k++) for (const l of [0, 3]) r.press(l, at(k)); assert.equal(r.state.calls.find(c => c.solo).notes.length, solo.cap);
+});
+test('who throws nothing gets three notes from the guest; what is caught pays, what is not is a miss', () => {
+  for (const s of SONGS) for (const d of [0, 1, 2]) { const c = buildChart(s.id, d); const x = playAll(createRound, c, { throws: [] }); assert.equal(x.thrown, 0); assert.equal(x.mine, 3 * c.solos.length, `${s.id} ${d}`); assert.equal(x.caught, x.mine); assert.equal(x.hit, x.notes); assert.equal(x.level, 4, `${s.id} ${d}`); }
+  const x = playAll(createRound, song, { hit: n => n.solo ? null : 0 }); assert.equal(x.caught, 0); assert.equal(x.notes - x.hit, x.mine); assert.ok(x.level < 4);
+});
+test('more notes thrown and caught are worth more, thrown and dropped they are worth less', () => {
+  const many = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [k % 4, k]), few = [[1, 0], [2, 2], [1, 4]], a = playAll(createRound, song, { throws: many }), b = playAll(createRound, song, { throws: few }), c = playAll(createRound, song, { throws: many, hit: n => n.solo ? null : 0 });
+  assert.ok(a.score > b.score + 1500, `${a.score} ${b.score}`); assert.ok(c.score < b.score);
+});
+test('playing on while the guest copies the solo costs nothing', () => { const r = begin(song); r.press(1, at(0)); r.advance(solo.stop); const before = r.state.score; assert.equal(r.press(2, solo.stop + 500000).kind, 'free'); assert.equal(r.state.score, before); assert.ok(!r.drain().some(e => e.type === 'extra')); });
+test('a late tap for the note before a solo is still that note', () => {
+  let some = 0; for (const s of SONGS) for (const d of [0, 1, 2]) { const c = buildChart(s.id, d), o = c.solos[0], n = c.notes.filter(n => !n.grey && !n.hold && n.at < o.start).pop(); if (o.start - n.at > 180000) continue; some++; const r = createRound(c); r.advance(n.at); assert.equal(r.press(n.lane, o.start - 30000).kind, 'hit', `${s.id} ${d}`); }
+  const n = song.notes.filter(n => !n.grey && n.at < solo.start).pop(), r = createRound(song); r.advance(n.at); assert.equal(r.press(n.lane, n.at + 100000).kind, 'hit');
+});
+test('an apple that is dropped takes the crown away, and only the crown', () => {
+  const { createTrip, starsOf } = require('../trip.js'), t = createTrip(1), x = playAll(createRound, song); for (let i = 0; i < x.hit; i++) t.right(); assert.ok(starsOf(t, x).crown); const y = starsOf(t, { ...x, eaten: x.eaten - 1 }); assert.equal(y.crown, false); assert.equal(y.stars, 3);
 });
