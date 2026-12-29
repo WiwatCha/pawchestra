@@ -85,12 +85,12 @@ function drawPlace(look, light, dream, t, beat) {
   if (look === 'fair') drawWheel(t, light);
   if (T.ok) {
     townNow(look, light, t); put(SC.town); const q = ((beat % 1) + 1) % 1; g.globalCompositeOperation = 'lighter'; g.globalAlpha = still ? 0.5 : 0.34 + 0.34 * (1 - q) ** 2; put(SC.shine);
-    if (SC.fresh.length) { const at = standsAt(look, w, h), P = PLATES[look]; SC.fresh = SC.fresh.filter(([t0]) => t - t0 < 0.7 && t >= t0); for (const [t0, [x, y, a, b, tone]] of SC.fresh) { const u = (t - t0) / 0.7, r = (8 + Math.sqrt(a * b) * 2.4) * at.z * px * (still ? 1 : 0.5 + u); g.globalAlpha = 1 - u; g.drawImage(glow(P.tones[tone]), (at.x + (x + a / 2) * at.z) * px - r, (at.y + (y + b / 2) * at.z) * px - r, r * 2, r * 2); } }
+    if (SC.fresh.length) { const at = standsAt(look, w, h), P = PLATES[look]; SC.fresh = SC.fresh.filter(([t0]) => t - t0 < 0.7 && t >= t0); for (const [t0, [x, y, a, b, tone]] of SC.fresh) { const u = (t - t0) / 0.7, r = Math.min(24, 8 + Math.sqrt(a * b) * 2.4) * at.z * px * (still ? 1 : 0.5 + u); g.globalAlpha = (1 - u) * (SC.fresh.length > 8 ? 0.35 : 0.9); g.drawImage(glow(P.tones[tone]), (at.x + (x + a / 2) * at.z) * px - r, (at.y + (y + b / 2) * at.z) * px - r, r * 2, r * 2); } }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    if (V.wide && !V.menu) { const y = V.sh * 0.5, l = g.createLinearGradient(0, y, 0, V.sh); l.addColorStop(0, L.lane + '00'); l.addColorStop(0.55, L.lane + '80'); l.addColorStop(1, L.lane + 'b0'); g.fillStyle = l; g.fillRect(0, y, V.W, V.sh - y); }   // behind the guests it is darker, so the four stand out
   }
   if (look === 'forest') drawSparks(t, light);
   if (dream > 0) { if (!pics.dream) pics.dream = dreamTown(look); g.globalAlpha = dream; put(pics.dream); g.globalAlpha = 1; }
+  if (T.ok && V.wide && !V.menu) { const y = V.sh * 0.5, l = g.createLinearGradient(0, y, 0, V.sh); l.addColorStop(0, L.lane + '00'); l.addColorStop(0.55, L.lane + '80'); l.addColorStop(1, L.lane + 'b0'); g.fillStyle = l; g.fillRect(0, y, V.W, V.sh - y); }   // behind the guests it is darker, so the four stand out
   /* lanterns on a string: they light up from the middle outwards */
   const gap = Math.max(44, V.W / Math.max(6, Math.round(V.W / 88))), n = Math.ceil(V.W / gap), s = px;
   if (look !== 'hall') for (let i = 0; i < n; i++) {

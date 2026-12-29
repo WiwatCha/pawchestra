@@ -29,16 +29,21 @@ const hatPic = id => sculpt('hat-' + id, 22, 18, o => {
 });
 /* where the head is: the ear's tip and the right edge of the face are found in the picture, the rest is measured by eye, by row */
 const HEAD = [[8.5, 6], [10, 5.5], [8.5, 6], [8, 5.5], [10, 3.5], [10, 5.5], [8, 5.5]], heads = new Map();
+/* the six poses of pets-poses.png, measured by eye: cheer and sad for dog, cat and pig (rows 8, 9 and 10) */
+const POSED = [[[26, 11], [29, 20]], [[28, 15], [29, 21]], [[24, 19], [27, 25]]];
 function headAt(row, col) {
+  if (row > 7) return POSED[row - 8][col];
   const key = row * 8 + col; if (heads.has(key)) return heads.get(key);
   const c = document.createElement('canvas'); c.width = 48; c.height = 44; const p = c.getContext('2d', { willReadFrequently: true }); p.drawImage(pets, col * 48, row * 44, 48, 44, 0, 0, 48, 44);
   let ear = 44, right = 0; try { const d = p.getImageData(0, 0, 48, 44).data, on = (x, y) => d[(y * 48 + x) * 4 + 3] > 99; for (let y = 0; y < 44 && ear === 44; y++) for (let x = 24; x < 48; x++) if (on(x, y)) { ear = y; break; } for (let y = ear; y < Math.min(44, ear + 14); y++) for (let x = 24; x < 48; x++) if (on(x, y)) right = Math.max(right, x); } catch { ear = 8; right = 40; }
   const h = [right + 1 - HEAD[row][0], ear + HEAD[row][1]]; heads.set(key, h); return h;
 }
 /* one animal with the hat it wears; x, y: the corner of its picture */
-function drawPet(p, row, col, x, y, z, hat = worn[row > 5 ? (col === 4 ? 0 : 1) : row >> 1]) {
+function drawPet(p, row, col, x, y, z, hat = worn[row > 7 ? row - 8 : row > 5 ? (col === 4 ? 0 : 1) : row >> 1]) {
   if (!pets.complete || !pets.naturalWidth) return;
-  p.drawImage(pets, col * 48, row * 44, 48, 44, x, y, 48 * z, 44 * z); if (!hat) return;
+  if (row > 7 && !poses.naturalWidth) { row = (row - 8) * 2; col = 0; }
+  if (row > 7) p.drawImage(poses, ((row - 8) * 2 + col) * 48, 0, 48, 44, x, y, 48 * z, 44 * z); else p.drawImage(pets, col * 48, row * 44, 48, 44, x, y, 48 * z, 44 * z);
+  if (!hat) return;
   const [hx, hy] = headAt(row, col); p.drawImage(hatPic(hat), x + (hx - 11) * z, y + (hy - 16) * z, 22 * z, 18 * z);
 }
 

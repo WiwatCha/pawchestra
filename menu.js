@@ -112,7 +112,7 @@ function drawMenuScene() {
   for (let k = 0; k < 3; k++) {
     const x = cx + (k - 1) * gap * 1.2, p = calm.matches ? STILL : poseOf(k, beat, null, 60), q = z * 1.25, step = live ? ((Math.floor(beat / 2 * 8 + k * 3) % 8) + 8) % 8 : 0;
     g.globalAlpha = 0.3; g.fillStyle = '#12081c'; g.beginPath(); g.ellipse(x, foot, 14 * q, 3 * q, 0, 0, 7); g.fill(); g.globalAlpha = 1;
-    g.save(); g.translate(x, foot - (p.y + hop(k) * 12) * q); g.rotate(p.tilt); g.scale(1 + p.squash, 1 - p.squash); drawPet(g, k * 2, step, -24 * q, -43 * q, q); g.restore(); spots.push({ id: k, x, y: foot, w: 18 * q, h: 40 * q });
+    g.save(); g.translate(x, foot - (p.y + hop(k) * 12) * q); g.rotate(p.tilt); g.scale(1 + p.squash, 1 - p.squash); if (performance.now() - (pats[k] || -1e9) < 900) drawPet(g, 8 + k, 0, -24 * q, -43 * q, q); else drawPet(g, k * 2, step, -24 * q, -43 * q, q); g.restore(); spots.push({ id: k, x, y: foot, w: 18 * q, h: 40 * q });
   }
 }
 
@@ -191,7 +191,7 @@ function poster() {
   const w = 400, h = 210, k = 3, c = document.createElement('canvas'), p = c.getContext('2d'), x = R.result, put = (im, a, b, z = 1) => p.drawImage(im, a, b, im.width * z, im.height * z); c.width = w * k; c.height = h * k; p.imageSmoothingEnabled = false; p.scale(k, k);
   p.drawImage(paintPlace(song.look, w, h, 'lit'), 0, 0); const l = p.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#12081ccc'); l.addColorStop(0.5, '#12081c55'); l.addColorStop(0.75, '#12081c00'); p.fillStyle = l; p.fillRect(0, 0, w, h);
   [[0, 118], [1, 282], [2, 60], [3, 340]].forEach(([i, a]) => { if (!R.on[i]) { p.globalAlpha = 0.55; put(shadowPic(CAST[i].id), a - 24, 143); p.globalAlpha = 1; } else put(guestPic(CAST[i].id, 1), a - 24, 143); });
-  [0, 1, 2].forEach(i => drawPet(p, i * 2, 0, 200 + (i - 1) * 48 - 30, 146, 1.25));
+  [0, 1, 2].forEach(i => drawPet(p, x.home ? 8 + i : i * 2, 0, 200 + (i - 1) * 48 - 30, 146, 1.25));
   const cols = ['#fffdf2', '#ffe9a0', '#ffd23f', '#ff9d2e'], white = ['#ffffff', '#ffffff', '#ffe9f0', '#ffc9da'], line = (t, px, y, c) => { const im = pixText(t, px, 380, c); put(im, Math.round(200 - im.width / 2), y); };
   line($('endTitle').textContent, 24, -6, white); line(x.score.toLocaleString('en'), 34, 48, cols); [0, 1, 2].forEach(i => put(bigStar(i < x.stars ? 1 : 0), 166 + i * 24, 35)); line(song.name, 15, 100, white);
   const tag = pixText('PAWCHESTRA', 11, 120, white); put(tag, w - tag.width - 6, h - tag.height - 2); return c;

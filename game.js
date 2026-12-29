@@ -34,6 +34,7 @@ function setSong(id, d = diff, how) { const own = typeof ownSong === 'function' 
 let R = null;                 // the round being played
 let LES = null;               // the lessons that are open: lessons.js
 const pets = new Image(); pets.crossOrigin = 'anonymous'; pets.src = 'assets/pets.png';
+const poses = new Image(); poses.crossOrigin = 'anonymous'; poses.src = 'assets/pets-poses.png';   // paws in the air, and ears down
 
 /* ---------- the clock: song time follows the sound, on the computer's clock ---------- */
 const songAt = ms => R.paused ? R.frozen : Math.round((ms - R.zeroMs) * 1000);
@@ -452,6 +453,9 @@ function drawCaught(k, now, x, y, keep) {
   const z = (big + (V.zoom - big) * fly) * (1 - gone * 0.8), cx = mid(c.lane) + (x - mid(c.lane)) * fly, from = V.line, cy = from + (y - from) * fly;
   g.drawImage(pic, cx - pic.width * z / 2, cy - pic.height * z / 2, pic.width * z, pic.height * z);
 }
+/* paws in the air while all three turn around, ears down for a moment after a slip */
+const cheers = (k, now) => { const j = R.jumps[k]; return j && j.spin && now >= j.at && now - j.at < (MOVES.JUMP + 0.4) * BEAT; };
+function animal(k, row, col, x, foot, face, p, now) { const mood = cheers(k, now) ? 0 : now - R.oops[k] < 460000 && now >= R.oops[k] ? 1 : -1; if (mood < 0 || !poses.naturalWidth) sprite(row, col, x, foot, face, p); else sprite(8 + k, mood, x, foot, face, p); }
 const mouth = (p, x, foot, face, mx, my) => [x + face * p.spin * mx * V.zoom, foot - (p.y + my * (1 - p.squash)) * V.zoom];
 function drawAnimals(now, S) {
   if (!pets.complete || !pets.naturalWidth) return;
@@ -471,7 +475,7 @@ function drawAnimals(now, S) {
     const a = mid(last.lane), b = mid(next.lane), u = i <= 0 ? 1 : smooth((now - last.at) / Math.min(520000, Math.max(1, next.at - last.at))), woke = now - R.woke < 900000;
     const going = u < 1 && a !== b, p = pose(1, now), leap = going && !calm.matches ? Math.sin(Math.PI * u) * 13 : 0;   // from lane to lane it leaps
     if (woke) sprite(6, 3, center, foot + 7 * V.zoom, 1, { ...p, tilt: 0 });
-    else { const q = { ...p, y: Math.max(p.y, leap) }, x = a + (b - a) * u + shake(1), face = b < a ? -1 : 1; sprite(going ? 3 : 2, step(0.3), x, foot, face, q); drawCaught(1, now, ...mouth(q, x, foot, face, going ? 15 : 11, 24), false); }
+    else { const q = { ...p, y: Math.max(p.y, leap) }, x = a + (b - a) * u + shake(1), face = b < a ? -1 : 1; if (going) sprite(3, step(0.3), x, foot, face, q); else animal(1, 2, step(0.3), x, foot, face, q, now); drawCaught(1, now, ...mouth(q, x, foot, face, going ? 15 : 11, 24), false); }
   }
 
   /* pig: chews its apple smaller and smaller while the lane is held */
@@ -483,7 +487,7 @@ function drawAnimals(now, S) {
     if (left > 0) g.drawImage(pic, pic.width - left, 0, left, pic.height, ax + (pic.width - left) * z, ay, left * z, pic.height * z);
     g.fillStyle = '#12081c99'; g.beginPath(); g.roundRect(mid(3) - V.lane * 0.4, V.floor - 14, V.lane * 0.8, 6, 3); g.fill();
     g.fillStyle = u >= 1 ? INK : COLOR[2]; g.beginPath(); g.roundRect(mid(3) - V.lane * 0.4, V.floor - 14, V.lane * 0.8 * Math.max(0.04, u), 6, 3); g.fill();
-  } else sprite(4, step(0.6), px, foot, 1, pose(2, now));
+  } else animal(2, 4, step(0.6), px, foot, 1, pose(2, now), now);
 
   /* dog: with something in its mouth it runs, and is there exactly when the note comes back */
   const home = mid(0), f = S.fetches.filter(f => !f.done).pop(), done = S.fetches.filter(f => f.done).pop();
@@ -495,7 +499,7 @@ function drawAnimals(now, S) {
     drawCaught(0, now, ...mouth({ ...p, y: up }, x, foot, face, 13, 23), true);
   } else {
     const from = done ? placeOf(done) : home, back = done && from !== home ? smooth((now - done.at) / 700000) : 1;
-    const x = from + (home - from) * back + shake(0), face = back < 1 ? -1 : 1, p = pose(0, now); sprite(back < 1 ? 1 : 0, step(0), x, foot, face, p); if (!done || R.catches[0] && R.catches[0].at > done.at) drawCaught(0, now, ...mouth(p, x, foot, face, 10, 23), false);
+    const x = from + (home - from) * back + shake(0), face = back < 1 ? -1 : 1, p = pose(0, now); if (back < 1) sprite(1, step(0), x, foot, face, p); else animal(0, 0, step(0), x, foot, face, p, now); if (!done || R.catches[0] && R.catches[0].at > done.at) drawCaught(0, now, ...mouth(p, x, foot, face, 10, 23), false);
   }
 }
 /* ---------- what a tap looks like: numbers in fx.js ---------- */

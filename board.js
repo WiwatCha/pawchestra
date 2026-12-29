@@ -73,11 +73,11 @@ function boardDraw(now) {
   if (!run) { const title = pixText(x.title, 18, w - 20, x.home ? ['#fff6c8', '#ffd84f', '#ff9d2e', '#f0622a'] : ['#ffffff', '#d8e8ff', '#9cc3ff', '#6f94e6']), a = still ? 1 : Math.min(1, (t - ARC.RUN) / 140); put(title, cx - title.width / 2, 17 - title.mid + (still || !x.home ? 0 : Math.round(Math.sin(beat * 3))), a < 1 ? 2.2 - 1.2 * a : 1); }
   /* the band */
   const pet = (who, px, mir) => {
-    let row = who * 2, col = still ? 0 : Math.floor(beat * (mood === 'run' ? 14 : 8)) % 8, dy = 0, low = 0;
-    if (mood === 'win') dy = still ? 0 : Math.abs(Math.sin(beat * 5.2 + who * 1.2)) * 9; else if (mood === 'near') dy = still ? 0 : Math.max(0, Math.sin(beat * 6 + who * 2)) * 2.4; else if (mood === 'low') { if (who === 0 && (still || beat % 3 < 1.7)) { row = 6; col = 4; } else if (who === 1) { row = 6; col = 0; low = 7; } else col = 0; }
+    let row = who * 2, col = still ? 0 : Math.floor(beat * (mood === 'run' ? 14 : 8)) % 8, dy = 0;
+    if (mood === 'win') { row = 8 + who; col = 0; dy = still ? 0 : Math.abs(Math.sin(beat * 5.2 + who * 1.2)) * 7; } else if (mood === 'near') dy = still ? 0 : Math.max(0, Math.sin(beat * 6 + who * 2)) * 2.4; else if (mood === 'low') { row = 8 + who; col = 1; dy = still ? 0 : -Math.max(0, Math.sin(beat * 1.6 + who)) * 0.9; }
     r('#12081c55', px - 12, 91, 24, 2); if (!pets.naturalWidth) return;
-    p.save(); p.translate(px, 92 - Math.round(dy) + low); if (mir) p.scale(-1, 1); drawPet(p, row, col, -24, -44, 1, who === 0 && x.crown ? '' : undefined); p.restore();
-    if (who === 0 && x.crown && !run) put(crownPic(), px - 1, 46 - Math.round(dy) - 2);
+    p.save(); p.translate(px, 92 - Math.round(dy)); if (mir) p.scale(-1, 1); drawPet(p, row, col, -24, -44, 1, who === 0 && x.crown ? '' : undefined); p.restore();
+    if (who === 0 && x.crown && !run) { const [a, b] = headAt(row, col), [c, d] = headAt(0, 0); put(crownPic(), px - 1 + a - c, 44 - Math.round(dy) + b - d); }
   };
   pet(2, 20); pet(0, 50); pet(1, 202, true);
   /* the audience, with its paws in the air when the band got home */
