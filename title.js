@@ -123,7 +123,7 @@ function drawTitle() {
   drawLedge(y + Math.round(3 * z), Math.min(z, 4), beat);
   if (ducks) {
     const foot = y + 6 * z; putGuest(g, posePic('duck', guestAct('duck', beat * 2, 'walk')), duckX, foot, zed);
-    for (let i = 0; i < 5; i++) { const late = i === 4, lag = late ? 58 + 40 * Math.sin(clamp01((walk - 0.3) / 0.6) * Math.PI) : 34 + i * 17, hop = Math.abs(Math.sin((s * (late ? 6 : 3.4) + i * 0.3) * Math.PI)) * (late ? 5 : 2.5), m = ducklingPic(Math.floor(s * (late ? 12 : 7) + i) % 2), a = duckX - (lag + (late ? 46 : 0)) * zed; g.drawImage(m, a - 9 * zed, foot - (17 + hop) * zed, 18 * zed, 17 * zed); if (late && walk > 0.35 && walk < 0.85) shout('รอด้วย!', a, foot - 20 * zed, zed * 0.55, ((s * 0.7) % 1), 18); }
+    for (let i = 0; i < 5; i++) { const late = i === 4, lag = late ? 58 + 40 * Math.sin(clamp01((walk - 0.3) / 0.6) * Math.PI) : 34 + i * 17, hop = Math.abs(Math.sin((s * (late ? 6 : 3.4) + i * 0.3) * Math.PI)) * (late ? 5 : 2.5), m = ducklingPic(Math.floor(s * (late ? 12 : 7) + i) % 2), a = duckX - (lag + (late ? 46 : 0)) * zed; g.drawImage(m, a - 9 * zed, foot - (17 + hop) * zed, 18 * zed, 17 * zed); if (late && walk > 0.35 && walk < 0.85) shout('รอด้วย!', a, foot - 20 * zed, Math.max(1, zed * 0.6), ((s * 0.7) % 1), 18); }
   }
   if (fly) { const m = flyPic(Math.floor(s * (u < LAND || sneeze > 0 ? 12 : 3)) % 2), k = z * 0.9; g.drawImage(m, fly[0] - 10 * k, fly[1] - 12 * k, 21 * k, 15 * k); }
   if (sneeze > 0 && sneeze < 1.3) shout('ฮัดชิ้ว!', tower ? cx : cx + gap / 2, footY(1) - (tower ? 52 : 44) * z, z * (tower ? 0.8 : 0.5), sneeze / 1.3, 22);
