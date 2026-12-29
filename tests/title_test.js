@@ -23,7 +23,7 @@ const SIZES = { pc: [1920, 1080], phone: [390, 844, 1], small: [360, 640, 1], si
       assert.equal(await on(), 'menu'); await press('#toTitle'); assert.equal(await on(), 'title'); await press('#start'); assert.equal(await on(), 'menu', 'the story comes by itself only once');
       await page.evaluate(() => PAW.openTitle()); await press('#toTale'); assert.equal(await on(), 'tale'); await press('#taleSkip'); assert.equal(await on(), 'menu');
       await page.reload(); assert.equal(await on(), 'title'); if (!touch) { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Space'); assert.equal(await on(), 'menu'); }
-      await page.evaluate(() => { localStorage.clear(); localStorage.setItem('pawchestra-2-bests', '{"twinkle:1":{"score":9,"stars":1}}'); }); await page.reload(); await press('#start'); assert.equal(await on(), 'menu', 'who has played goes to the songs');
+      await page.evaluate(() => { localStorage.clear(); localStorage.setItem('pawchestra-2-bests', '{"twinkle:1":{"score":9,"stars":1}}'); }); await page.reload(); assert.equal(await page.textContent('#start'), 'เล่นต่อ'); await press('#start'); assert.equal(await on(), 'tale', 'who has played but not seen the story sees it too'); await page.reload(); await press('#start'); assert.equal(await on(), 'tale', 'closing the page halfway does not count'); await press('#taleSkip'); assert.equal(await on(), 'menu', 'skipping goes to the songs'); await page.reload(); await press('#start'); assert.equal(await on(), 'menu', 'and it is not shown again');
       assert.deepEqual(errors, []); console.log('ok', name);
     } catch (e) { bad++; console.log('FAILED', name, e.message, errors); await shot('failed'); }
     await context.close();

@@ -3,7 +3,7 @@
 'use strict';
 let saveFrom = 'title';
 const hasGame = () => Object.keys(bests).some(k => !k.startsWith('own-')) || daily.got > 0;
-const gameNow = () => ({ v: 1, at: Date.now(), bests: Object.fromEntries(Object.entries(bests).filter(([k]) => !k.startsWith('own-'))), daily: { ...daily }, taught: [...taught], worn: [...worn], world, song: store.get('song', 'twinkle'), diff, lessons: store.get('lessons', []), tale: store.get('tale', false) });
+const gameNow = () => ({ v: 1, at: Date.now(), bests: Object.fromEntries(Object.entries(bests).filter(([k]) => !k.startsWith('own-'))), daily: { ...daily }, taught: [...taught], worn: [...worn], world, song: store.get('song', 'twinkle'), diff, lessons: store.get('lessons', []), tale: store.get('story', false) });
 const within = (v, lo, hi, or) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : or;
 /* only what the game knows gets in, whatever a code or an old save holds. null: this is no saved game */
 function gameFrom(x) {
@@ -18,7 +18,7 @@ const starsIn = x => Object.values(x.bests).reduce((n, b) => n + b.stars, 0) + x
 function gameSet(x, keep = true) {
   if (keep && hasGame()) store.set('undo', gameNow()); const own = Object.fromEntries(Object.entries(bests).filter(([k]) => k.startsWith('own-')));
   bests = { ...own, ...x.bests }; daily = { ...x.daily }; taught = [...x.taught]; worn = [...x.worn]; world = x.world; today = null; TTL.fresh = true;
-  for (const [k, v] of Object.entries({ bests, daily, taught, worn, world, song: x.song, diff: x.diff, lessons: x.lessons, tale: x.tale })) store.set(k, v); for (let i = 0; i <= OWN_WORLD; i++) try { localStorage.removeItem('pawchestra-2-last-' + i); } catch {}
+  for (const [k, v] of Object.entries({ bests, daily, taught, worn, world, song: x.song, diff: x.diff, lessons: x.lessons, story: x.tale })) store.set(k, v); for (let i = 0; i <= OWN_WORLD; i++) try { localStorage.removeItem('pawchestra-2-last-' + i); } catch {}
   levels.clear(); setSong(x.song, x.diff);
 }
 const EMPTY = () => gameFrom({ v: 1, at: 0, bests: {} });

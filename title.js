@@ -64,7 +64,7 @@ const PETNAMES = ['dog', 'cat', 'pig'], ROUND = 26, LOGO = 'Pawchestra';
 const TTL = { t0: 0, poke: [-1e9, -1e9, -1e9], pokes: [0, 0, 0], eye: null, eyeAt: -1e9, spots: [], said: null, heard: -1, told: new Set() };
 function openTitle(anew = true) { stopPreview(); if (R && !R.over) return; TTL.t0 = performance.now() - (anew ? 0 : 2200); TTL.told = new Set(); TTL.heard = -1; TTL.said = null; TTL.pokes = [0, 0, 0]; $('start').textContent = hasGame() ? 'เล่นต่อ' : 'เริ่มเกม'; page('title'); wake(); if (hasKeys) $('start').focus({ preventScroll: true }); }
 /* whoever is new sees the story once, on the way to the songs */
-function startGame() { sfx('start'); if (!store.get('tale', false) && !Object.keys(bests).length) openTale(); else toSongs(); }
+function startGame() { sfx('start'); if (!store.get('story', false)) openTale(); else toSongs(); }
 /* on to the songs: the one that is chosen begins to play */
 function toSongs() { openMenu(); wake().then(ok => ok && document.body.dataset.page === 'menu' && !P && setTimeout(() => document.body.dataset.page === 'menu' && !P && startPreview(), 500)); }
 /* plays a sound now, if the browser lets us */
