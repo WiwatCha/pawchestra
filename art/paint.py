@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paints the prompts in art/prompts with the image tool of a signed-in Codex CLI. Needs nothing but Python 3.
    python3 art/paint.py OUT name [name ...] [--takes 2] [--ref picture.png] [--codex /path/to/codex]
-Every picture is one `codex exec` in a read-only sandbox with shell, browser, plugins and web search off; it uses the
+A picture prompts/NAME.ref.png goes with its order by itself. Every picture is one `codex exec` in a read-only sandbox with shell, browser, plugins and web search off; it uses the
 owner's own subscription, no API key. The way it is called follows agent-sprite-forge (MIT, github.com/0x0funky/agent-sprite-forge)."""
 import argparse, json, os, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +17,7 @@ RULE = ("You are a bounded raster-image component. The native tool is tools.imag
 def paint(codex, name, take, out, refs):
     target = out / f"{name}-{take}.png"
     if target.exists(): return f"{target.name}: there already"
+    own = HERE / "prompts" / f"{name}.ref.png"; refs = ([str(own)] if own.exists() else []) + refs
     prompt = (HERE / "prompts" / f"{name}.txt").read_text()
     with tempfile.TemporaryDirectory() as run:
         argv = [codex, "exec"]
