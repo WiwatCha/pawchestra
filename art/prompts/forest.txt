@@ -1,0 +1,11 @@
+A painted game backdrop: the inside of a giant old forest where the owls live. Enormous tree trunks, wide as houses, that go on up beyond the top edge of the picture, with roots like arches; round doors and round windows are cut into the trunks, joined by rope bridges and spiral steps of shelf fungus. Only here: a cluster of tall mushrooms with glowing caps on the left; a hollow stump with a tiny library of books inside on the right; hanging seed pods that shine. Ferns, moss, fallen logs. Between the trunks one sees the plain background colour. Colours: deep teal, blue-green, bottle green, dark petrol bark, moss.
+
+Manner: clean flat art like cut paper, no outlines at all. Every material has at most three flat tones (light, base, shadow) with crisp edges between them; no gradients, no texture, no grain, no blur, no glow haze. Shadows lean to cool violet, lit sides are warm. Shapes are big, round and a little stubby, friendly like a toy. The smallest detail is about 7 pixels wide in this picture. Things further away are paler, bluer and simpler; the nearest row has the strongest tones.
+
+Frame: wide landscape picture 1536x1024, straight side view at eye level, like the painted backdrop of a small theatre. The place fills the whole width with interesting things from the far left to the far right, none of them only in the middle, and nothing important touches the left or right edge. Its uneven skyline runs between 35 percent and 55 percent from the top; two or three tall things rise up to 27 percent from the top. The lowest 11 percent is a plain level strip of ground, empty.
+
+Everything above the skyline is one perfectly flat pure magenta (#FF00FF), without clouds, stars, moon, birds or haze; the edges against it are hard, and that colour appears nowhere else, except in the openings through which one sees the sky.
+
+Hour: early night, and every lamp is burning. All lamps, windows and glowing things are painted as small solid shapes in only these light tones: mint #B4FFD8, lime #D8FF8A, warm yellow #FFE08A. Those tones appear nowhere else in the picture. Around a lamp the material nearest to it is one flat tone lighter; no halo.
+
+No people, no animals, no letters, no writing, no frame, no user interface.
