@@ -14,7 +14,7 @@ Keys `D` `F` `J` `K`, or touch. `Esc` pauses, `Space` starts.
 
 No build step. `python3 -m http.server`, then open http://localhost:8000.
 
-`node --test tests/{rules,moves,trip,fx,songs}_test.js` for the rules, `node tests/play_test.js` for whole rounds in a browser (needs Playwright).
+`node --test tests/{rules,moves,trip,fx,songs,sync}_test.js` for the rules, `node tests/play_test.js` for whole rounds in a browser (needs Playwright).
 
 ## Credits
 

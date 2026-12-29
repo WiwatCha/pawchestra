@@ -11,7 +11,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="A playable four-lane rhythm game in Thai with a pixel dog, cat and pig: seven songs such as Jingle Bells, a song menu, a scoreboard with stars. Keys D F J K or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="game" aria-label="สนามเล่น 4 ช่อง"></canvas>
@@ -38,7 +38,7 @@
 
 <main id="start" class="page" hidden>
   <h2>วิธีเล่น</h2>
-  <p class="lead">แตะขนมให้ตรงเส้น พาทั้งวงเดินกลับบ้าน</p>
+  <p class="lead">แตะตอนขนมลงพอดีกรอบบนเส้นขาว แล้วพาทั้งวงเดินกลับบ้าน</p>
   <ul class="rules">
     <li class="dog"><i></i><div><b>หมาคาบกลับมา</b><span>แตะตรงมาก หมาเล่นโน้ตถัดไปให้ฟรี</span></div></li>
     <li class="cat"><i></i><div><b>แมวหลับ</b><span>โน้ตเป็นสีเทาเมื่อไร อย่าแตะช่องกลาง</span></div></li>
@@ -66,22 +66,23 @@
     <div class="row go"><button id="again" class="big">เล่นอีก</button><button id="other" class="big quiet">เลือกเพลง</button></div>
   <div class="sync">
     <span id="syncText"></span>
-    <span class="row"><button id="syncMinus" aria-label="ตัดสินเร็วขึ้น 10 มิลลิวินาที">−</button><output id="syncValue"></output><button id="syncPlus" aria-label="ตัดสินช้าลง 10 มิลลิวินาที">+</button><button id="syncFix" hidden></button></span>
+    <span class="row"><button id="syncMinus" aria-label="ตัดสินเร็วขึ้น 10 มิลลิวินาที">−</button><output id="syncValue"></output><button id="syncPlus" aria-label="ตัดสินช้าลง 10 มิลลิวินาที">+</button></span>
   </div>
   </div>
 </main>
 
 <pre id="debug" hidden></pre>
-<script src="rules.js"></script>
-<script src="chart.js"></script>
-<script src="songs.js"></script>
-<script src="moves.js"></script>
-<script src="trip.js"></script>
-<script src="fx.js"></script>
-<script src="sound.js"></script>
-<script src="way.js"></script>
-<script src="board.js"></script>
-<script src="game.js"></script>
+<script src="rules.js?v=2"></script>
+<script src="chart.js?v=2"></script>
+<script src="songs.js?v=2"></script>
+<script src="moves.js?v=2"></script>
+<script src="trip.js?v=2"></script>
+<script src="fx.js?v=2"></script>
+<script src="sync.js?v=2"></script>
+<script src="sound.js?v=2"></script>
+<script src="way.js?v=2"></script>
+<script src="board.js?v=2"></script>
+<script src="game.js?v=2"></script>
 
 </body>
 </html>

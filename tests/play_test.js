@@ -28,7 +28,7 @@ const SHOTS = { 0.4: 'first', 2.3: 'pig', 3.45: 'nap', 4.3: 'dream', 7.4: 'napig
     const tag = size + (how.slips ? 'slips' : ''), shot = name => OUT && page.screenshot({ path: `${OUT}/${tag}-${name}.jpg`, type: 'jpeg', quality: 80 });
     try {
       await page.goto(url); await page.waitForFunction(() => document.querySelector('.song:not(:disabled)')); await shot('menu');
-      const pick = `[data-song="${how.song || 'first'}"]`; if (touch) await page.tap(pick); else { await page.focus(pick); await page.keyboard.press('Space'); } await shot('how');
+      const pick = `[data-song="${how.song || 'first'}"]`; if (touch) await page.tap(pick); else { await page.focus(pick); await page.keyboard.press('Space'); } await shot('how'); await page.waitForTimeout(100);
       if (touch) await page.tap('#play'); else await page.keyboard.press('Space');
       await page.waitForFunction(() => PAW.R); await page.evaluate(`(${bot})(${JSON.stringify({ touch: !!touch, ...how })})`);
       await page.evaluate(() => { const a = Sound.ctx.createAnalyser(), d = new Float32Array(a.fftSize = 32768); Sound.master.connect(a); window.LOUD = { peak: 0, rms: [] }; setInterval(() => { a.getFloatTimeDomainData(d); let q = 0; for (const v of d) { q += v * v; LOUD.peak = Math.max(LOUD.peak, Math.abs(v)); } LOUD.rms.push(+(20 * Math.log10(Math.sqrt(q / d.length) + 1e-6)).toFixed(0)); }, 1500); });
@@ -39,9 +39,9 @@ const SHOTS = { 0.4: 'first', 2.3: 'pig', 3.45: 'nap', 4.3: 'dream', 7.4: 'napig
       const way = await page.evaluate(() => [PAW.R.trip.home(), WAY.x, PAW.R.trip.rate()]); console.log(tag, JSON.stringify(x), way.join(' '));
       if (how.slips) { assert.ok(x.hit < x.notes); assert.equal(way[0], way[2] >= 0.8); assert.ok(way[0] || way[1] < 0.95); await page.close(); assert.deepEqual(errors, []); return; }
       assert.ok(way[0] && way[1] > 0.98, 'home'); assert.equal(x.hit, x.notes);
-      if (!how.late || how.late < 60) assert.equal(x.dreams, x.naps - (how.wake ? 1 : 0)); else { assert.equal(x.fetched, 0); assert.equal(x.slept, x.naps); }
-      assert.equal(x.stars, how.late > 60 ? 2 : 3); assert.equal(x.crown, !how.late && !how.wake || how.late === 40);
-      assert.ok(Math.abs(x.median / 1000 - (how.late || 0)) < 8, 'median'); assert.equal(x.eaten, x.pigNotes);
+      if (!how.late || how.late < 60) assert.equal(x.dreams, x.naps - (how.wake ? 1 : 0)); else assert.equal(x.slept, x.naps);
+      assert.equal(x.stars, 3); assert.equal(x.crown, !how.wake);
+      const sync = await page.evaluate(() => PAW.sync); console.log(tag, 'sync', sync); assert.ok(Math.abs(sync - (how.late || 0)) < 16, 'the game learns how late the player is'); assert.ok(x.perfect >= x.notes - 20, 'and then the taps are spot on'); assert.equal(x.eaten, x.pigNotes);
       await page.waitForTimeout(600); if (touch) await page.tap('#again'); else await page.keyboard.press('Space');
       const t0 = Date.now(); await page.waitForFunction(() => !PAW.R.over && PAW.songAt(performance.now()) > 0); console.log(size, 'back in play after', Date.now() - t0, 'ms');
       const o = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth]); assert.ok(o[0] <= 0, 'too wide');
