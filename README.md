@@ -34,6 +34,8 @@ Keys `D` `F` `J` `K`, touch, or a piano on a MIDI cable. `Esc` pauses, `Space` s
 | `plates.js` | How large the painted places are and where their lamps are. Written by `art/cut.py`, not by hand |
 | `lessons.js` | How to play: the nine lessons, on the real rules and pictures |
 | `title.js`, `tale.js` | The first page with the three big faces, and the story. All drawn in code, no picture files of their own |
+| `bgm.js` | The music of the first page and the story (an original tune in seven moods, played by the game's own instruments), and the small sounds of buttons and jokes. Silent on the song page and in rounds |
+| `save.js` | Three save slots, starting over with one step back, and a code to carry a game to another device. The game still saves by itself after every song; timing, volume and own-file songs stay with the device |
 | `sync.js` | Learns a player's steady offset |
 | `midi.js` | A piano as the four lanes |
 | `menu.js`, `import.js` | Everything outside a round, songs from files |
@@ -57,6 +59,7 @@ No build step. When a script or the style changes, raise `?v=` in `index.html`, 
 - `node tests/play_test.js [folder for pictures, or -] [1/3 | song,song]`: a pretend player plays all eighteen songs in a browser on six screens (needs Playwright). Without a part it takes about five minutes.
 - `node tests/lesson_test.js [folder for pictures, or -] [part of a name]`: the lessons, played by the hands and by a pretend player, and a pretend piano. About a minute.
 - `node tests/title_test.js [folder for pictures, or -]`: the first page and the story on six screens. About two minutes.
+- `node tests/save_test.js [folder for pictures and sound files, or -]`: save slots, codes (also broken ones), when the music plays, and how loud each mood is. About half a minute.
 - `node tests/keys_test.js`: several keys at once, through the browser's real keyboard input. About a minute.
 - `node tests/mix_test.js`: renders every song and measures that nothing clips and the orchestra does not cover the player's own notes. About a minute.
 

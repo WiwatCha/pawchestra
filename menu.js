@@ -79,6 +79,7 @@ function playDaily() { const d = dailyOf(); wake().then(() => { today = d; setSo
 function menuKey(e) {
   const on = document.body.dataset.page, button = e.target.closest && e.target.closest('button,input,summary'), tap = (e.code === 'Space' || e.code === 'Enter') && !e.repeat;
   if (on === 'title') { if (tap && !button) { e.preventDefault(); startGame(); } return; }
+  if (on === 'saves') { if (e.code === 'Escape' && !e.repeat) closeSaves(); return; }
   if (on === 'tale') { if (e.repeat) return; if (e.code === 'Escape') return taleEnd(); if (e.code === 'ArrowLeft') return TALE.i && taleGo(TALE.i - 1); if (e.code === 'ArrowRight' || tap && !button) { e.preventDefault(); taleNext(); } return; }
   if (e.code === 'Escape' && !e.repeat) return on === 'menu' ? stopPreview() : on === 'picture' ? page('end') : openMenu();
   if (on === 'tune' && !button && !e.repeat && !e.metaKey && !e.ctrlKey && e.code !== 'Tab') { e.preventDefault(); return tuneTap(e.timeStamp); }
@@ -104,7 +105,7 @@ function menuTouch(e) {
 }
 let glowing = 0, thenT = 0;
 function drawMenuScene() {
-  if (document.body.dataset.page === 'title') return drawTitle(); if (document.body.dataset.page === 'tale') return drawTale();
+  if (document.body.dataset.page === 'title' || document.body.dataset.page === 'saves' && saveFrom === 'title') return drawTitle(); if (document.body.dataset.page === 'tale') return drawTale();
   const { d } = V, on = document.body.dataset.page, tune = on === 'tune', t = performance.now() / 1000, W = tune ? V.W : side ? room : V.W, H = tune || side ? V.H : room, beat = tune && TUNE ? tuneBeat() : P ? P.chart.beat(Math.max(0, (Sound.now() - P.t0) * 1e6)) : t * 1.5, live = !!P || tune, look = tune ? 'lantern' : placeOf(world).look;
   glowing += ((!tune && !isOpen(world) ? 0 : live ? 1 : 0.6) - glowing) * Math.min(1, (t - thenT) * 2.5); thenT = t; V.menu = true; V.sh = H; V.lamps = tune ? V.H * 0.24 : side ? V.H * 0.13 : 74;
   g.fillStyle = '#150a22'; g.fillRect(0, 0, V.W, V.H); drawPlace(look, glowing, 0, t, beat);
@@ -213,9 +214,10 @@ async function sharePicture() {
 }
 
 /* ---------- buttons, and the start ---------- */
-const PAW = window.PAW = { get R() { return R; }, get chart() { return chart; }, get song() { return song; }, get sync() { return syncMs; }, get V() { return V; }, get diff() { return diff; }, get P() { return P; }, setSong, setDiff, choose, begin, goWorld, openMenu, draw, finish, songAt, dailyOf, starTotal, cfg, poster, get LES() { return LES; }, get TALE() { return TALE; }, TTL, openTitle, openTale, taleGo, openLessons, freeze: null, Sound };   // for tests and the console
+const PAW = window.PAW = { get R() { return R; }, get chart() { return chart; }, get song() { return song; }, get sync() { return syncMs; }, get V() { return V; }, get diff() { return diff; }, get P() { return P; }, setSong, setDiff, choose, begin, goWorld, openMenu, draw, finish, songAt, dailyOf, starTotal, cfg, poster, get LES() { return LES; }, get TALE() { return TALE; }, TTL, openTitle, openTale, taleGo, BGM, bgmParts, openSaves, gameNow, gameSet, codeOf, codeRead, openLessons, freeze: null, Sound };   // for tests and the console
 const press1 = (id, f) => $(id).addEventListener('click', f);
-press1('start', startGame); press1('toTale', openTale); press1('toTitle', openTitle); press1('taleSkip', taleEnd); press1('taleNext', taleNext); press1('taleBack', () => taleGo(TALE.i - 1));
+press1('start', startGame); press1('toSaves', () => openSaves('title')); press1('toSaves2', () => openSaves('menu')); press1('savesBack', closeSaves); press1('codeCopy', copyCode); press1('codeLoad', loadCode); press1('music', () => { cfg.music = cfg.music === false; store.set('cfg', cfg); musicSays(); sfx('tap'); }); press1('toTale', openTale); press1('toTitle', openTitle); press1('taleSkip', taleEnd); press1('taleNext', taleNext); press1('taleBack', () => { sfx('back'); taleGo(TALE.i - 1); });
+const musicSays = () => { const on = cfg.music !== false; $('music').classList.toggle('off', !on); $('music').setAttribute('aria-pressed', on); }; musicSays();
 press1('toHow', () => openLessons(LESSONS.map(l => l.id), false)); press1('lessonNext', () => { $('lessonNext').blur(); lessonGo(LES.i + 1); }); press1('lessonOut', lessonOut); addEventListener('focus', lessonWake); document.addEventListener('visibilitychange', () => document.hidden || lessonWake()); press1('other', openMenu); press1('again', startRound); press1('quit', pause); press1('resume', resume); press1('leave', leave); press1('share', showPicture); press1('keep', sharePicture); press1('toEnd', () => page('end'));
 press1('syncMinus', () => setSync(syncMs - 10)); press1('syncPlus', () => setSync(syncMs + 10));
 press1('prevWorld', () => goWorld(world - 1)); press1('nextWorld', () => goWorld(world + 1)); press1('go', go); press1('daily', playDaily); press1('toHats', () => openHats()); press1('toOptions', openOptions); press1('tuneNow', openTune); press1('tuneAgain', openTune); press1('tuneOk', openMenu);

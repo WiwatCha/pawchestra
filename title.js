@@ -61,10 +61,12 @@ const flyPic = f => pix('notefly' + f, 21, 15, r => { inked(r, '#ffd76a', [[10, 
 
 /* ---------- the page ---------- */
 const PETNAMES = ['dog', 'cat', 'pig'], ROUND = 26, LOGO = 'Pawchestra';
-const TTL = { t0: 0, poke: [-1e9, -1e9, -1e9], pokes: [0, 0, 0], eye: null, eyeAt: -1e9, spots: [], said: null, heard: -1 };
-function openTitle() { stopPreview(); if (R && !R.over) return; TTL.t0 = performance.now(); TTL.heard = -1; TTL.said = null; TTL.pokes = [0, 0, 0]; $('toTale').hidden = false; page('title'); if (hasKeys) $('start').focus({ preventScroll: true }); }
+const TTL = { t0: 0, poke: [-1e9, -1e9, -1e9], pokes: [0, 0, 0], eye: null, eyeAt: -1e9, spots: [], said: null, heard: -1, told: new Set() };
+function openTitle(anew = true) { stopPreview(); if (R && !R.over) return; TTL.t0 = performance.now() - (anew ? 0 : 2200); TTL.told = new Set(); TTL.heard = -1; TTL.said = null; TTL.pokes = [0, 0, 0]; $('start').textContent = hasGame() ? 'เล่นต่อ' : 'เริ่มเกม'; page('title'); wake(); if (hasKeys) $('start').focus({ preventScroll: true }); }
 /* whoever is new sees the story once, on the way to the songs */
-function startGame() { wake(); if (!store.get('tale', false) && !Object.keys(bests).length) openTale(); else openMenu(); }
+function startGame() { sfx('start'); if (!store.get('tale', false) && !Object.keys(bests).length) openTale(); else toSongs(); }
+/* on to the songs: the one that is chosen begins to play */
+function toSongs() { openMenu(); wake().then(ok => ok && document.body.dataset.page === 'menu' && !P && setTimeout(() => document.body.dataset.page === 'menu' && !P && startPreview(), 500)); }
 /* plays a sound now, if the browser lets us */
 function ring(f) { if (!Sound.ctx || Sound.ctx.state !== 'running') return; if (!Sound.bus) Sound.newBus(); f(Sound.now() + 0.01); }
 const VOICES = [t => Sound.sample('voices', 'bark', t, 0.45), t => Sound.sample('voices', 'mew', t, 0.45), t => { Sound.note('tuba', 50, t, 0.12, 0.5); Sound.note('tuba', 57, t + 0.13, 0.16, 0.5); }];
@@ -85,7 +87,7 @@ function drawLedge(y, z, beat) {
   const n = Math.ceil(V.W / (14 * s)); for (let i = 0; i < n; i++) { const x = Math.round((i + 0.5) * V.W / n), on = calm.matches || (i + Math.floor(beat)) % 2 === 0; if (on) { g.globalAlpha = 0.6; g.drawImage(glow('#ffd76a'), x - 9 * s, y + s * 1.5, 18 * s, 18 * s); g.globalAlpha = 1; } g.fillStyle = on ? '#ffe27a' : '#9a5a44'; g.fillRect(x - 2 * s, y + 9 * s, 4 * s, 3 * s); if (on) { g.fillStyle = '#fff8d8'; g.fillRect(x - 2 * s, y + 9 * s, s, s); } }
 }
 function drawTitle() {
-  const now = performance.now(), s = (now - TTL.t0) / 1000, { W, H, d } = V, still = calm.matches, beat = s * 1.8, wide = W > H, low = H < 520;
+  const now = performance.now(), s = (now - TTL.t0) / 1000, { W, H, d } = V, still = calm.matches, song = bgmBeat(), beat = still || song == null ? s * 1.8 : song, wide = W > H, low = H < 520;
   const ledge = Math.round(low ? Math.max(84, H * 0.24) : wide ? Math.max(120, H * 0.21) : Math.max(186, H * 0.25)), y = H - ledge; if (TTL.ledge !== ledge) { TTL.ledge = ledge; $('title').style.setProperty('--ledge', ledge + 'px'); }
   const fit = v => Math.max(1, Math.floor(v * d) / d), logoZ = Math.max(low ? 1 : 2, fit(Math.min(W * 0.94 / 208, H * (low ? 0.24 : 0.2) / 40, 7))), logoPx = Math.min(34, Math.floor(34 * W * 0.95 / (208 * logoZ))), top = low ? 0 : H * (wide ? 0.035 : 0.08), free = y - top - 44 * logoZ, tower = !wide && free / 112 > W / 200, z = fit(tower ? Math.min(W / 128, free / 112, 6.5) : Math.min(W / 200, free / 62, 6.5)), u = s % ROUND, lap = Math.floor(s / ROUND);
   V.menu = true; V.sh = y + 8; V.lamps = Math.max(26, top + (low ? 20 : 0) - (wide ? 0 : 30)); drawPlace('lantern', smooth(s / 2) * 0.9, 0, now / 1000, beat);
@@ -94,6 +96,10 @@ function drawTitle() {
   const DUCK = 3.5, FLY = 14, LAND = 17, SNEEZE = 19.4, gap = 66 * z * (W / (200 * z) > 1.25 ? 1.12 : 1), cx = W / 2, faceX = k => cx + (k - 1) * (tower ? 31.5 * z : gap), footY = k => tower && k === 1 ? y - 45 * z : y,   /* on a narrow screen the cat stands behind the other two and leans on their heads */ walk = (u - DUCK) / 8, duckX = -30 * z + walk * (W + 150 * z), ducks = !still && walk > 0 && walk < 1, zed = Math.max(1, Math.floor(z * 0.62 * d) / d);
   const sneeze = still ? -9 : u - SNEEZE, flying = !still && u > FLY && u < SNEEZE + 1.2, noseY = footY(1) - 15 * z; let fly = null;
   if (flying) { const a = smooth((u - FLY) / (LAND - FLY)); fly = u < LAND ? [W * 1.05 + (cx - W * 1.05) * a + Math.sin(u * 5) * 12 * z * (1 - a), H * 0.3 + (noseY - H * 0.3) * a + Math.cos(u * 6.5) * 9 * z * (1 - a)] : sneeze < 0 ? [cx, noseY + Math.sin(u * 3) * z * 0.6] : [cx + sneeze * W * 0.7, noseY - sneeze * H * 0.7]; }
+  /* what is heard of it: each once in a round */
+  const once = (key, at, f, k) => { if (u >= at && !TTL.told.has(lap + key)) { TTL.told.add(lap + key); if (u - at < 0.25 && !still && document.body.dataset.page === 'title') sfx(f, k); } };
+  if (!lap) { [...LOGO].forEach((c, i) => once('l' + i, 0.4 + i * 0.06, 'drop', i)); [0.8, 1.6, 1.15].forEach((at, k) => once('p' + k, at, 'pop', k)); }
+  once('quack', DUCK + 0.6, 'quack'); [3.2, 3.9, 4.5, 5.1].forEach((at, i) => once('peep' + i, DUCK + at, 'peep')); once('fly', FLY + 0.5, 'flutter'); once('sit', LAND, 'pop', 3); once('sniff', SNEEZE - 0.75, 'sniff');
   /* the name: every letter hops on its own, and flies up when the cat sneezes */
   if (fontHere()) {
     const L = [...LOGO].map(c => pixText(c, logoPx, 99, c === 'P' ? ['#ffffff', '#fff3c8', '#ffd76a', '#ffb454'] : ['#ffffff', '#fff3e2', '#ffdcb8', '#ffb9a0'])), tight = 5, wAll = L.reduce((n, m) => n + m.width - tight, tight); let x = cx - wAll * logoZ / 2;
@@ -127,6 +133,6 @@ function drawTitle() {
   }
   if (fly) { const m = flyPic(Math.floor(s * (u < LAND || sneeze > 0 ? 12 : 3)) % 2), k = z * 0.9; g.drawImage(m, fly[0] - 10 * k, fly[1] - 12 * k, 21 * k, 15 * k); }
   if (sneeze > 0 && sneeze < 1.3) shout('ฮัดชิ้ว!', tower ? cx : cx + gap / 2, footY(1) - (tower ? 52 : 44) * z, z * (tower ? 0.8 : 0.5), sneeze / 1.3, 22);
-  if (sneeze >= 0 && sneeze < 0.5 && TTL.heard !== lap) { TTL.heard = lap; ring(t => { Sound.sample('voices', 'mew', t, 0.4, { semi: 7 }); Sound.hit('crash', t, 0.12); }); }
+  if (sneeze >= 0 && sneeze < 0.5 && TTL.heard !== lap && document.body.dataset.page === 'title') { TTL.heard = lap; ring(t => { Sound.sample('voices', 'mew', t, 0.4, { semi: 7 }); Sound.hit('crash', t, 0.12); }); }
   const w = TTL.said; if (w) shout(w.text, faceX(w.k), footY(w.k) - (tower ? 54 : 48) * z, z * (tower ? 0.75 : 0.5), (now - w.at) / 1300, 20);
 }

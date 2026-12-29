@@ -85,7 +85,7 @@ function feedBand() {
 }
 
 /* one page at a time; the road and the lanes stay behind it */
-function page(name) { for (const p of ['title', 'tale', 'menu', 'lesson', 'pause', 'end', 'hud', 'options', 'wardrobe', 'tune', 'piano', 'picture']) $(p).hidden = p !== name && !(p === 'hud' && name === 'pause'); document.body.dataset.page = name; }
+function page(name) { for (const p of ['title', 'tale', 'saves', 'menu', 'lesson', 'pause', 'end', 'hud', 'options', 'wardrobe', 'tune', 'piano', 'picture']) $(p).hidden = p !== name && !(p === 'hud' && name === 'pause'); document.body.dataset.page = name; }
 /* taps that are all late (or all early) by the same amount: the game moves to the player, a part at a time */
 function tune(d) {
   R.taps.push(d / 1000); const by = learnSync(R.taps, syncMs); if (!by) return;
@@ -187,7 +187,7 @@ function letGo(lane, ms) {
 }
 canvas.addEventListener('click', () => lessonWake());   // a phone lets the sound begin on a click only
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); stopPreview(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); stopPreview(); if (Sound.ctx) { bgmStop(0.03); hush(); } } });
 addEventListener('blur', pause);
 
 /* ---------- what the rules say happened ---------- */
@@ -577,7 +577,7 @@ function step() {
 function frame() {
   requestAnimationFrame(frame);
   const t = performance.now(); frames.push(t); while (frames[0] < t - 1000) frames.shift();
-  try { if (ARC.x) boardDraw(t); step(); feedPreview(); if (PAW.freeze == null) draw(R ? songAt(performance.now() + screenLag()) : 0); }
+  try { if (ARC.x) boardDraw(t); step(); feedPreview(); feedBgm(); if (PAW.freeze == null) draw(R ? songAt(performance.now() + screenLag()) : 0); }
   catch (e) { if (!broken) { broken = true; console.error(e); } }   // one bad frame must not stop the game
   if (DEBUG && R) { const x = R.round.result(); $('debug').hidden = false; $('debug').textContent = `ภาพ/วินาที ${frames.length}\nแตะห่าง (กลาง) ${(x.median / 1000).toFixed(0)} ms\nปรับเวลา ${syncMs} ms\nความหน่วงเสียง ${((Sound.ctx.outputLatency || 0) * 1000).toFixed(0)} ms\nตรงมาก ${x.perfect}/${x.hit}/${x.notes}\nคาบ ${x.fetched} ฝัน ${x.dreams}/${x.slept}/${x.naps} ตอบ ${x.answered}/${x.calls}\nหมู ${x.eaten}/${x.pigNotes}`; }
 }

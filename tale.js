@@ -85,7 +85,7 @@ const SCENES = [
     /* the empty seats in front, and the audience on its way out */
     const cx = T_.y + 36 * z, n = Math.ceil(W / 30 / z / 2); for (let i = -n; i <= n; i++) g.drawImage(chairPic(), T_.x + (i * 30 - 13) * z, cx - 22 * z, 26 * z, 22 * z);
     const step = calm.matches ? 0 : s * 2.1, push = calm.matches ? 0 : Math.floor(s * 2.2) % 2, sx = -26 + step % 110, base = T_.y; T_.y = cx - 17 * z; put(snailPic(push * 2), sx, 0, 1.15); g.fillStyle = '#d8ecff66'; g.fillRect(T_.x + -60 * z, T_.y - z, (sx + 48) * z, z); if (push) { g.fillStyle = '#a9e8ff'; for (const [x, y] of [[-2, 30], [4, 33], [-7, 26]]) g.fillRect(T_.x + (sx + x) * z, T_.y - y * z, 2 * z, 3 * z); } if (s > 3.4) shoutAt('ฮึบ!', sx + 34, 3, ((s - 3.4) % 3) / 2, 16, 0.75); T_.y = base;
-    cue(s, 'open', 0.1, t => Sound.hit('crash', t, 0.16)); for (let i = 0; i < 6; i++) cue(s, 'p' + i, 1 + i * 0.36, t => { Sound.note('flute', [72, 73, 70, 77, 71, 66][i], t, 0.3, 0.24); Sound.note('tuba', [48, 54, 47, 41, 46, 40][i], t, 0.25, 0.3); Sound.hit(i % 2 ? 'snare' : 'tomh', t + 0.05, 0.3); }); } },
+    cue(s, 'open', 0.1, t => Sound.hit('crash', t, 0.16)); cue(s, 'howl', 1.4, t => Sound.sample('voices', 'bark', t, 0.25, { semi: -3 })); cue(s, 'mew', 2.3, t => Sound.sample('voices', 'meow', t, 0.25, { semi: 4 })); for (let i = 0; i < 5; i++) cue(s, 'h' + i, 3.5 + i * 3, t => { Sound.note('flute', 67, t, 0.08, 0.16); Sound.note('flute', 70, t + 0.12, 0.1, 0.16); }); } },
   { say: 'แล้ววันหนึ่ง โรงละครใหญ่ก็ส่งจดหมาย เชิญไปแสดง!', joke: 'จริงๆ จ่าหน้าถึงบ้านเลขที่ 8 แต่ไม่มีใครอ่านออก', room: 146, at: 4, place: 'lantern', draw(s) {
     put(mailPic(), -58, 0, 1.2); const come = clamp01(s / 1.8), gave = s > 2, up = smooth((s - 2) / 0.6), hop = calm.matches ? 0 : Math.abs(Math.sin(s * 9)) * 4;
     /* a duckling brings it, much too big for it, and runs off */
@@ -101,7 +101,7 @@ const SCENES = [
     put(guitarPic(2), -62, 26 + jolt, 0.8, -1.1); actor(6, 0, -47, 30 + jolt, { k: 0.95, shadow: false, squash: still ? 0 : Math.sin(s * 3) * 0.03 }); const chomp = still ? 0 : Math.abs(Math.sin(s * 9)) * 0.07; actor(4, 0, -14, 26 + jolt, { k: 0.95, shadow: false, squash: chomp }); put(mapPic(), 6, 34 + jolt, 0.8, 0.25); put(w, -33, 0, 1);
     actor(1, still ? 0 : Math.floor(s * 11) % 8, 50, 0, { k: 1.15 }); if (!still) { g.fillStyle = '#a9e8ff'; const q = (s * 1.5) % 1; g.globalAlpha = 1 - q; g.fillRect(T_.x + (48 - q * 14) * T_.z, T_.y - (48 + q * 8) * T_.z, 2 * T_.z, 3 * T_.z); g.globalAlpha = 1; }
     if (s > 3.6) { const q = (s - 3.6) % 3.2; shoutAt(['หนึ่ง', 'สอง', 'หนึ่ง', 'สอง'][Math.min(3, Math.floor(q / 0.8))], -14, 62, (q % 0.8) / 0.8, 18, 0.75); }
-    for (let i = Math.max(0, Math.floor(s / 0.4) - 1); i <= Math.floor(s / 0.4); i++) cue(s, 'm' + i, i * 0.4, t => { const m = [60, 64, 67, 64, 65, 69, 67, 64, 62, 65, 67, 65, 64, 62, 60, 67]; Sound.note('key', m[i % 16] + 12, t, 0.3, 0.3); if (i % 2 === 0) Sound.note('tuba', [48, 53, 55, 48][(i >> 2) % 4] - (i % 4 ? 5 : 0), t, 0.25, 0.3); else Sound.hit('hat', t, 0.15); }); } }
+    const m = Math.floor((s - 3.6) / 0.8); if (m >= 0 && m % 4 < 4) cue(s, 'c' + m, 3.6 + m * 0.8, t => { Sound.note('tuba', m % 2 ? 57 : 52, t, 0.12, 0.34); }); cue(s, 'who' + n, n * 2.6 + 1.1, t => { Sound.note('pizz', 67, t, 0.2, 0.3); Sound.note('pizz', 73, t + 0.12, 0.2, 0.3); }); } }
 ];
 
 /* ---------- the page ---------- */
@@ -113,13 +113,13 @@ function spell(box, text) {
   box.setAttribute('aria-label', text); return n * 0.032;
 }
 function taleGo(i) {
-  if (i >= SCENES.length) return taleEnd(); const S = SCENES[i]; Object.assign(TALE, { i, t0: performance.now(), full: false, joke: false, told: new Set() }); if (Sound.ctx) Sound.stop(0.15);
-  $('tale').classList.remove('full'); TALE.said = spell($('taleSay'), S.say); $('taleJoke').replaceChildren(); $('taleJoke').removeAttribute('aria-label'); $('taleNext').textContent = 'ต่อไป'; [...$('taleDots').children].forEach((d, k) => d.classList.toggle('on', k === i)); $('taleBack').hidden = !i;
+  hush(); if (i >= SCENES.length) return taleEnd(); const S = SCENES[i]; Object.assign(TALE, { i, t0: performance.now(), full: false, joke: false, told: new Set() }); if (Sound.ctx) Sound.stop(0.15);
+  $('tale').classList.remove('full'); TALE.said = spell($('taleSay'), S.say); scribble(TALE.said / 0.032, 0.032, i, 0.4); $('taleJoke').replaceChildren(); $('taleJoke').removeAttribute('aria-label'); $('taleNext').textContent = 'ต่อไป'; [...$('taleDots').children].forEach((d, k) => d.classList.toggle('on', k === i)); $('taleBack').hidden = !i;
 }
-function taleJoke() { if (TALE.joke) return; TALE.joke = true; spell($('taleJoke'), SCENES[TALE.i].joke); if (SCENES[TALE.i].last) $('taleNext').textContent = 'ออกเดินทาง!'; }
+function taleJoke() { if (TALE.joke) return; TALE.joke = true; const long = spell($('taleJoke'), SCENES[TALE.i].joke); if (performance.now() - TALE.t0 > TALE.said * 1000) scribble(long / 0.032, 0.032, TALE.i); if (SCENES[TALE.i].last) $('taleNext').textContent = 'ออกเดินทาง!'; }
 /* first the rest of the words, and only then the next scene */
-function taleNext() { if (!TALE) return; wake(); if (!TALE.joke) { taleJoke(); $('tale').classList.add('full'); return; } taleGo(TALE.i + 1); }
-function taleEnd() { TALE = null; if (Sound.ctx) Sound.stop(0.1); openMenu(); }
+function taleNext() { if (!TALE) return; wake(); if (!TALE.joke) { taleJoke(); if (Sound.ctx) hush(); sfx('tap'); $('tale').classList.add('full'); return; } if (SCENES[TALE.i].last) sfx('start'); else sfx('page'); taleGo(TALE.i + 1); }
+function taleEnd() { TALE = null; if (Sound.ctx) { Sound.stop(0.1); hush(); } toSongs(); }
 function drawTale() {
   if (!TALE) return; const now = performance.now(), s = Math.max(0, (now - TALE.t0) / 1000), S = SCENES[TALE.i], { W, H, d } = V, box = $('taleBox').getBoundingClientRect(), sh = Math.round(Math.max(120, box.top)), place = typeof S.place === 'function' ? S.place(calm.matches ? 0 : s) : S.place;
   if (s > S.at && !TALE.joke) taleJoke();
